@@ -11,6 +11,7 @@ export async function GET() {
         adminWa: cfg.ADMIN_WA,
         storeAddress: cfg.STORE_ADDRESS,
         bankInfo: cfg.BANK_INFO,
+        activeTheme: cfg.ACTIVE_THEME || "default",
         ongkir: {
           ambil: Number(cfg.ONGKIR_AMBIL) || 0,
           instan: Number(cfg.ONGKIR_INSTAN) || 15000,

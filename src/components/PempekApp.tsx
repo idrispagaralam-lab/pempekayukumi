@@ -2,15 +2,16 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  CheckCircle2,
+  Check,
   ClipboardCopy,
-  Flame,
-  Layers,
+  Clock,
+  Home,
   Lock,
   LogOut,
-  Menu as MenuIcon,
+  MapPin,
   Minus,
   Package,
+  Palette,
   Plus,
   Printer,
   RefreshCw,
@@ -18,11 +19,12 @@ import {
   Send,
   ShoppingBag,
   Sparkles,
+  Star,
   Store,
   Trash2,
-  Truck,
   X,
 } from "lucide-react";
+import { resolveTheme, THEME_LIST, type ThemeKey } from "@/lib/themes";
 
 interface MenuItem {
   menuId: string;
@@ -83,6 +85,7 @@ interface StoreConfigState {
   adminWa: string;
   storeAddress: string;
   bankInfo: string;
+  activeTheme: ThemeKey;
   ongkir: {
     ambil: number;
     instan: number;
@@ -116,24 +119,105 @@ function formatRupiah(num: number): string {
   return "Rp " + (Number(num) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
-function getStatusBadgeClass(status: string): string {
+function getStatusBadgeClass(status: string, isDark: boolean): string {
+  if (isDark) {
+    switch (status) {
+      case "Selesai":
+        return "bg-emerald-400/15 text-emerald-300 border border-emerald-400/30";
+      case "Dikirim":
+        return "bg-violet-400/15 text-violet-300 border border-violet-400/30";
+      case "Sedang Dipacking/Digoreng":
+        return "bg-sky-400/15 text-sky-300 border border-sky-400/30";
+      case "Dibatalkan":
+        return "bg-rose-500/15 text-rose-400 border border-rose-500/30";
+      default:
+        return "bg-amber-400/15 text-amber-300 border border-amber-400/30";
+    }
+  }
   switch (status) {
     case "Selesai":
-      return "bg-[#00ffaa]/15 text-[#00ffaa] border border-[#00ffaa]/30";
+      return "bg-emerald-50 text-emerald-700 border border-emerald-200";
     case "Dikirim":
-      return "bg-violet-400/15 text-violet-300 border border-violet-400/30";
+      return "bg-violet-50 text-violet-700 border border-violet-200";
     case "Sedang Dipacking/Digoreng":
-      return "bg-sky-400/15 text-sky-300 border border-sky-400/30";
+      return "bg-sky-50 text-sky-700 border border-sky-200";
     case "Dibatalkan":
-      return "bg-rose-500/15 text-rose-400 border border-rose-500/30";
+      return "bg-rose-50 text-rose-700 border border-rose-200";
     default:
-      return "bg-amber-400/15 text-amber-300 border border-amber-400/30";
+      return "bg-amber-50 text-amber-700 border border-amber-200";
   }
+}
+
+function ThemeOrnament({ themeKey }: { themeKey: ThemeKey }) {
+  if (themeKey === "idul-fitri") {
+    return (
+      <svg
+        className="pointer-events-none absolute -top-6 -right-6 h-44 w-44 opacity-20"
+        viewBox="0 0 160 160"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M80 12L148 80L80 148L12 80L80 12Z"
+          stroke="#F5D37B"
+          strokeWidth="2.5"
+        />
+        <path
+          d="M80 34L126 80L80 126L34 80L80 34Z"
+          stroke="#F5D37B"
+          strokeWidth="2"
+        />
+        <path d="M57 57L103 103M103 57L57 103" stroke="#F5D37B" strokeWidth="1.5" />
+      </svg>
+    );
+  }
+  if (themeKey === "idul-adha") {
+    return (
+      <svg
+        className="pointer-events-none absolute -top-4 -right-4 h-44 w-44 opacity-20"
+        viewBox="0 0 160 160"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M104 26A48 48 0 1 0 134 114A38 38 0 1 1 104 26Z"
+          stroke="#F6D5B0"
+          strokeWidth="2.5"
+        />
+        <circle cx="116" cy="52" r="5" fill="#F6D5B0" />
+        <circle cx="96" cy="36" r="3" fill="#F6D5B0" />
+      </svg>
+    );
+  }
+  if (themeKey === "tahun-baru") {
+    return (
+      <svg
+        className="pointer-events-none absolute -top-4 -right-4 h-48 w-48 opacity-25"
+        viewBox="0 0 180 180"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path d="M90 18V46M90 134V162M18 90H46M134 90H162" stroke="#F5C451" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M39 39L59 59M121 121L141 141M141 39L121 59M59 121L39 141" stroke="#00FFAA" strokeWidth="1.8" strokeLinecap="round" />
+        <circle cx="90" cy="90" r="14" stroke="#F5C451" strokeWidth="2" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      className="pointer-events-none absolute -right-8 -bottom-8 h-44 w-44 opacity-15"
+      viewBox="0 0 160 160"
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle cx="80" cy="80" r="68" stroke="#FFFFFF" strokeWidth="2" />
+      <circle cx="80" cy="80" r="44" stroke="#FFFFFF" strokeWidth="1.5" strokeDasharray="6 6" />
+    </svg>
+  );
 }
 
 export default function PempekApp() {
   const [view, setView] = useState<"store" | "track" | "admin">("store");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMsg[]>([]);
 
   const [config, setConfig] = useState<StoreConfigState>({
@@ -141,11 +225,15 @@ export default function PempekApp() {
     adminWa: "6281234567890",
     storeAddress: "Dapur Pempek Ayuk Umi, Jl. Merdeka No. 88, Palembang",
     bankInfo: "BCA 1234567890 a.n. Pempek Ayuk Umi | QRIS tersedia via konfirmasi WA",
+    activeTheme: "default",
     ongkir: { ambil: 0, instan: 15000, ekspedisi: 35000 },
   });
 
+  const theme = useMemo(() => resolveTheme(config.activeTheme), [config.activeTheme]);
+
   // Catalog state + client-side cache
   const [menus, setMenus] = useState<MenuItem[]>([]);
+  const [topPicks, setTopPicks] = useState<MenuItem[]>([]);
   const [categories, setCategories] = useState<string[]>(["Semua Menu", ...MENU_CATEGORIES]);
   const [activeCategory, setActiveCategory] = useState("Semua Menu");
   const [searchInput, setSearchInput] = useState("");
@@ -185,7 +273,7 @@ export default function PempekApp() {
   const [adminPin, setAdminPin] = useState("");
   const [adminLoggedIn, setAdminLoggedIn] = useState(false);
   const [adminVerifying, setAdminVerifying] = useState(false);
-  const [adminSubtab, setAdminSubtab] = useState<"orders" | "menus">("orders");
+  const [adminSubtab, setAdminSubtab] = useState<"orders" | "menus" | "theme">("orders");
   const [adminOrders, setAdminOrders] = useState<OrderRecord[]>([]);
   const [adminOrdersHasMore, setAdminOrdersHasMore] = useState(false);
   const [adminOrdersLoading, setAdminOrdersLoading] = useState(false);
@@ -199,6 +287,12 @@ export default function PempekApp() {
   });
   const [adminMenus, setAdminMenus] = useState<MenuItem[]>([]);
   const [adminMenusLoading, setAdminMenusLoading] = useState(false);
+
+  // Admin Theme & Store Settings
+  const [savingThemeKey, setSavingThemeKey] = useState<string>("");
+  const [cfgAdminWa, setCfgAdminWa] = useState("");
+  const [cfgStoreAddress, setCfgStoreAddress] = useState("");
+  const [savingStoreSettings, setSavingStoreSettings] = useState(false);
 
   // Menu Form Modal (Admin)
   const [menuModalOpen, setMenuModalOpen] = useState(false);
@@ -222,25 +316,26 @@ export default function PempekApp() {
     }, 3200);
   }, []);
 
-  // Debounce catalog search
+  // Debounce searches
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(searchInput.trim()), 280);
     return () => clearTimeout(t);
   }, [searchInput]);
 
-  // Debounce admin search
   useEffect(() => {
     const t = setTimeout(() => setDebouncedAdminSearch(adminSearch.trim()), 280);
     return () => clearTimeout(t);
   }, [adminSearch]);
 
-  // Load Store Config
+  // Load Store Config (including activeTheme)
   useEffect(() => {
     fetch("/api/config")
       .then((r) => r.json())
       .then((res) => {
         if (res?.success && res.config) {
           setConfig(res.config);
+          setCfgAdminWa(res.config.adminWa || "");
+          setCfgStoreAddress(res.config.storeAddress || "");
         }
       })
       .catch(() => {});
@@ -279,13 +374,21 @@ export default function PempekApp() {
         if (Array.isArray(res.categories) && res.categories.length > 1) {
           setCategories(res.categories);
         }
-        const nextItems = append ? [...menus, ...(res.items || [])] : res.items || [];
+        const nextItems: MenuItem[] = append ? [...menus, ...(res.items || [])] : res.items || [];
         setMenus(nextItems);
         setMenuHasMore(Boolean(res.hasMore));
         menuCacheRef.current[cacheKey] = {
           items: nextItems,
           hasMore: Boolean(res.hasMore),
         };
+
+        // Populate Top Picks from initial unfiltered catalog
+        if (!append && activeCategory === "Semua Menu" && !debouncedSearch && nextItems.length > 0) {
+          const featured = nextItems.filter(
+            (x) => x.badgePromo.toLowerCase().includes("best") || x.kategori.includes("Hampers")
+          );
+          setTopPicks(featured.length >= 3 ? featured.slice(0, 6) : nextItems.slice(0, 5));
+        }
       } catch {
         pushToast("Koneksi gagal saat memuat katalog.", true);
       } finally {
@@ -319,7 +422,6 @@ export default function PempekApp() {
     return config.ongkir.instan;
   }, [coMetodeKirim, config.ongkir]);
 
-  // Open Variant Modal
   function openVariantModal(m: MenuItem) {
     setSelectedMenu(m);
     setDraftVarian(m.opsiVarian[0] || "Goreng Matang");
@@ -367,7 +469,6 @@ export default function PempekApp() {
     });
   }
 
-  // Checkout Submit
   async function handleCheckoutSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (cart.length === 0) return;
@@ -444,7 +545,6 @@ export default function PempekApp() {
     window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(lines.join("\n"))}`, "_blank");
   }
 
-  // Track Order
   async function handleTrackSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (trackQuery.trim().length < 4) {
@@ -467,7 +567,6 @@ export default function PempekApp() {
     }
   }
 
-  // Admin: Login
   async function handleAdminLogin(e: React.FormEvent) {
     e.preventDefault();
     if (!adminPinInput.trim()) return;
@@ -494,7 +593,6 @@ export default function PempekApp() {
     }
   }
 
-  // Admin: Load Orders
   const fetchAdminOrders = useCallback(
     async (append: boolean) => {
       if (!adminLoggedIn || !adminPin) return;
@@ -553,7 +651,6 @@ export default function PempekApp() {
     }
   }, [adminLoggedIn, adminSubtab, fetchAdminMenus]);
 
-  // Admin: Optimistic Status Update
   async function handleUpdateOrderStatus(orderId: string, newStatus: string) {
     const prevOrders = adminOrders;
     setAdminOrders((curr) =>
@@ -562,10 +659,7 @@ export default function PempekApp() {
     try {
       const r = await fetch("/api/admin/orders", {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-pin": adminPin,
-        },
+        headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
         body: JSON.stringify({ orderId, statusOrder: newStatus }),
       });
       const res = await r.json();
@@ -581,7 +675,6 @@ export default function PempekApp() {
     }
   }
 
-  // Admin: Optimistic Stock Toggle
   async function handleToggleStock(menuId: string, nextStatus: string) {
     const prevMenus = adminMenus;
     setAdminMenus((curr) =>
@@ -590,10 +683,7 @@ export default function PempekApp() {
     try {
       const r = await fetch("/api/admin/menu", {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-pin": adminPin,
-        },
+        headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
         body: JSON.stringify({ menuId, statusStok: nextStatus }),
       });
       const res = await r.json();
@@ -608,6 +698,63 @@ export default function PempekApp() {
     } catch {
       setAdminMenus(prevMenus);
       pushToast("Koneksi gagal mengubah stok.", true);
+    }
+  }
+
+  async function handleSelectTheme(nextTheme: ThemeKey) {
+    const prevTheme = config.activeTheme;
+    setSavingThemeKey(nextTheme);
+    // Optimistic UI: langsung ubah tampilan seketika
+    setConfig((c) => ({ ...c, activeTheme: nextTheme }));
+    try {
+      const r = await fetch("/api/admin/config", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+        body: JSON.stringify({ activeTheme: nextTheme }),
+      });
+      const res = await r.json();
+      if (!res?.success) {
+        setConfig((c) => ({ ...c, activeTheme: prevTheme }));
+        pushToast(res?.message || "Gagal menyimpan tema.", true);
+        return;
+      }
+      const label = resolveTheme(nextTheme).name;
+      pushToast(`Tema "${label}" aktif untuk seluruh pelanggan!`);
+    } catch {
+      setConfig((c) => ({ ...c, activeTheme: prevTheme }));
+      pushToast("Koneksi gagal saat mengganti tema.", true);
+    } finally {
+      setSavingThemeKey("");
+    }
+  }
+
+  async function handleSaveStoreSettings(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingStoreSettings(true);
+    try {
+      const r = await fetch("/api/admin/config", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+        body: JSON.stringify({
+          adminWa: cfgAdminWa.trim(),
+          storeAddress: cfgStoreAddress.trim(),
+        }),
+      });
+      const res = await r.json();
+      if (!res?.success) {
+        pushToast(res?.message || "Gagal menyimpan pengaturan toko.", true);
+        return;
+      }
+      setConfig((c) => ({
+        ...c,
+        adminWa: cfgAdminWa.trim().replace(/[^0-9]/g, ""),
+        storeAddress: cfgStoreAddress.trim(),
+      }));
+      pushToast("Pengaturan toko berhasil disimpan!");
+    } catch {
+      pushToast("Koneksi gagal menyimpan pengaturan.", true);
+    } finally {
+      setSavingStoreSettings(false);
     }
   }
 
@@ -631,10 +778,7 @@ export default function PempekApp() {
     try {
       const r = await fetch("/api/admin/menu", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-pin": adminPin,
-        },
+        headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
         body: JSON.stringify({
           menuId: editingMenuId,
           nama: mfNama.trim(),
@@ -665,34 +809,37 @@ export default function PempekApp() {
     }
   }
 
+  const selectOptionBg = theme.isDark ? "bg-[#151E32] text-white" : "bg-white text-slate-900";
+
   return (
-    <div className="min-h-screen pb-28">
-      {/* NAVBAR */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0b0f19]/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-3 px-4">
+    <div className={`min-h-screen pb-28 transition-colors duration-300 md:pb-16 ${theme.pageBg}`}>
+      {/* TOP HEADER (INSPIRASI REFERENSI: LOKASI DI KIRI + AKSI DI KANAN) */}
+      <header className={`sticky top-0 z-40 border-b backdrop-blur-xl transition-colors duration-300 ${theme.headerBg}`}>
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4">
           <button
             type="button"
             onClick={() => setView("store")}
             className="flex min-w-0 items-center gap-2.5 text-left"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#00ffaa]/40 bg-[#00ffaa]/15 text-[#00ffaa]">
-              <Layers className="h-5 w-5" />
+            <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${theme.accentSoftBg} ${theme.accentText}`}>
+              <MapPin className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <div className="truncate text-sm font-extrabold tracking-tight text-slate-100 sm:text-base">
-                Pempek Ayuk Umi
+              <div className={`truncate text-xs font-extrabold sm:text-sm ${theme.textPrimary}`}>
+                Pempek Ayuk Umi Palembang
               </div>
-              <div className="text-[10px] font-bold tracking-wider text-[#00ffaa] uppercase">
-                Asli Palembang Premium
+              <div className={`truncate text-[11px] ${theme.textMuted}`}>
+                {config.storeAddress}
               </div>
             </div>
           </button>
 
-          <nav className="hidden items-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1 md:flex">
+          {/* DESKTOP TABS */}
+          <nav className={`hidden items-center gap-1 rounded-full p-1 md:flex ${theme.softSurface}`}>
             {[
-              { id: "store" as const, label: "Katalog Menu", icon: Store },
+              { id: "store" as const, label: "Menu", icon: Store },
               { id: "track" as const, label: "Lacak Pesanan", icon: Search },
-              { id: "admin" as const, label: "Admin & Dapur", icon: Lock },
+              { id: "admin" as const, label: "Admin & Tema", icon: Lock },
             ].map((tab) => {
               const Icon = tab.icon;
               const active = view === tab.id;
@@ -701,10 +848,10 @@ export default function PempekApp() {
                   key={tab.id}
                   type="button"
                   onClick={() => setView(tab.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition ${
                     active
-                      ? "bg-[#00ffaa]/15 text-[#00ffaa] ring-1 ring-[#00ffaa]/35"
-                      : "text-slate-400 hover:bg-white/5 hover:text-slate-100"
+                      ? `${theme.accentBg} ${theme.accentTextOnFill} shadow-sm`
+                      : `${theme.textSecondary} hover:opacity-80`
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -714,149 +861,186 @@ export default function PempekApp() {
             })}
           </nav>
 
+          {/* HEADER ACTION ICONS */}
           <div className="flex items-center gap-2">
             <button
               type="button"
+              onClick={() => setView("track")}
+              className={`hidden h-10 w-10 items-center justify-center rounded-full transition sm:inline-flex md:hidden ${theme.cardBg} ${theme.cardBorder} ${theme.textPrimary}`}
+              aria-label="Lacak Pesanan"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
               onClick={() => setCartOpen(true)}
-              className="glass-panel inline-flex h-10 items-center gap-2 rounded-xl px-3 text-xs font-semibold text-slate-100 transition hover:border-[#00ffaa]/40 hover:text-[#00ffaa]"
+              className={`relative inline-flex h-10 items-center gap-2 rounded-full px-3.5 text-xs font-bold transition ${theme.cardBg} ${theme.cardBorder} ${theme.textPrimary} ${theme.cardHover}`}
               aria-label="Buka Keranjang"
             >
               <ShoppingBag className="h-4 w-4" />
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#00ffaa] px-1.5 text-[11px] font-extrabold text-[#04140e]">
+              <span
+                className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-extrabold ${theme.accentBg} ${theme.accentTextOnFill}`}
+              >
                 {cartTotals.totalQty}
               </span>
             </button>
-
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              className="glass-panel inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-200 md:hidden"
-              aria-label="Menu Navigasi"
-            >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
-            </button>
           </div>
         </div>
-
-        {mobileMenuOpen && (
-          <div className="glass-panel-strong flex flex-col gap-1.5 border-t border-white/10 px-4 py-3 md:hidden">
-            {[
-              { id: "store" as const, label: "Katalog Menu" },
-              { id: "track" as const, label: "Lacak Pesanan" },
-              { id: "admin" as const, label: "Admin & Dapur" },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setView(tab.id);
-                  setMobileMenuOpen(false);
-                }}
-                className={`rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition ${
-                  view === tab.id
-                    ? "bg-[#00ffaa]/15 text-[#00ffaa] ring-1 ring-[#00ffaa]/35"
-                    : "text-slate-300 hover:bg-white/5"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        )}
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pt-5">
-        {/* ================= STOREFRONT VIEW ================= */}
+      <main className="mx-auto max-w-5xl px-4 pt-4">
+        {/* ================= VIEW 1: STOREFRONT (REFERENSI CLEAN FOOD DELIVERY) ================= */}
         {view === "store" && (
-          <div>
-            {/* HERO BANNER */}
-            <section className="glass-panel relative mb-6 overflow-hidden rounded-3xl p-5 shadow-2xl sm:p-8">
-              <div className="grid items-center gap-6 lg:grid-cols-12">
-                <div className="lg:col-span-8">
-                  <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#00ffaa]/35 bg-[#00ffaa]/10 px-3 py-1 text-xs font-bold text-[#00ffaa]">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Resep Otentik Palembang Premium
-                  </div>
-                  <h1 className="mb-3 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-4xl">
-                    Pempek <span className="text-[#00ffaa]">Ikan Tenggiri Asli</span> &amp; Cuko Kental Gula Aren
-                  </h1>
-                  <p className="mb-5 max-w-xl text-sm leading-relaxed text-slate-400">
-                    Kapal Selam Besar, Lenjer Jumbo, Adaan, Kulit Crispy, Pistel, Tekwan/Model, hingga Paket Hampers &amp; Frozen Vacuum kirim kilat ke seluruh Indonesia.
-                  </p>
-                  <div className="flex flex-wrap gap-2.5">
-                    <a
-                      href="#katalog-menu"
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#00ffaa] px-5 py-2.5 text-sm font-extrabold text-[#04140e] shadow-lg shadow-[#00ffaa]/20 transition hover:bg-[#00e096]"
-                    >
-                      Lihat Menu Unggulan
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveCategory("Paket Hampers/Keluarga");
-                        document.getElementById("katalog-menu")?.scrollIntoView({ behavior: "smooth" });
-                      }}
-                      className="glass-panel inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-100 transition hover:border-[#00ffaa]/40 hover:text-[#00ffaa]"
-                    >
-                      <Package className="h-4 w-4" />
-                      Paket Hampers
-                    </button>
-                  </div>
-                </div>
+          <div className="space-y-6">
+            {/* ROUNDED PILL SEARCH BAR */}
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className={`pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 ${theme.textMuted}`} />
+                <input
+                  type="search"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Cari Kapal Selam, Lenjer, Hampers, Tekwan..."
+                  className={`w-full rounded-full py-3 pr-4 pl-11 text-sm shadow-sm transition focus:outline-none focus:ring-2 ${theme.inputBg}`}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  menuCacheRef.current = {};
+                  fetchCatalog(false, true);
+                  pushToast("Katalog menu disegarkan.");
+                }}
+                className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition ${theme.cardBg} ${theme.cardBorder} ${theme.textSecondary} ${theme.cardHover}`}
+                title="Refresh Katalog"
+              >
+                <RefreshCw className="h-4 w-4" />
+              </button>
+            </div>
 
-                <div className="grid gap-2.5 sm:grid-cols-3 lg:col-span-4 lg:grid-cols-1">
-                  {[
-                    { icon: CheckCircle2, title: "100% Ikan Segar", sub: "Tanpa pengawet & pemutih" },
-                    { icon: Truck, title: "Instan & Vacuum", sub: "Palembang & luar kota" },
-                    { icon: Flame, title: "3 Level Cuko", sub: "Pedas Mantap, Sedang, Manis" },
-                  ].map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <div
-                        key={item.title}
-                        className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#0b0f19]/65 px-3.5 py-3"
-                      >
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#00ffaa]/12 text-[#00ffaa]">
-                          <Icon className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <div className="text-xs font-bold text-slate-100">{item.title}</div>
-                          <div className="text-[11px] text-slate-400">{item.sub}</div>
-                        </div>
-                      </div>
-                    );
-                  })}
+            {/* SEASONAL HERO BANNER */}
+            <section className={`relative overflow-hidden rounded-3xl p-5 shadow-lg sm:p-7 ${theme.heroBg}`}>
+              <ThemeOrnament themeKey={theme.key} />
+              <div className="relative z-10 max-w-xl">
+                <span className="mb-2.5 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold tracking-wide text-white backdrop-blur-sm">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {theme.heroBadge}
+                </span>
+                <h1 className={`text-xl leading-tight font-extrabold tracking-tight sm:text-3xl ${theme.heroText}`}>
+                  {theme.heroTitle}{" "}
+                  <span className="underline decoration-white/40 underline-offset-4">
+                    {theme.heroAccentWord}
+                  </span>
+                </h1>
+                <p className={`mt-2 text-xs leading-relaxed sm:text-sm ${theme.heroSubText}`}>
+                  {theme.heroSubtitle}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveCategory("Paket Hampers/Keluarga");
+                      document.getElementById("rekomendasi-section")?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-extrabold text-slate-900 shadow-sm transition hover:bg-white/90"
+                  >
+                    <Package className="h-3.5 w-3.5" />
+                    Paket Hampers &amp; Keluarga
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveCategory("Frozen Vacuum Luar Kota");
+                      document.getElementById("rekomendasi-section")?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur-sm transition hover:bg-white/25"
+                  >
+                    Frozen Luar Kota
+                  </button>
                 </div>
               </div>
             </section>
 
-            {/* SEARCH & CATEGORY PILLS */}
-            <section id="katalog-menu" className="mb-5 space-y-3">
-              <div className="flex items-center gap-2.5">
-                <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
-                  <input
-                    type="search"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder="Cari Kapal Selam, Lenjer, Hampers, Tekwan, Cuko..."
-                    className="glass-panel w-full rounded-xl py-2.5 pr-4 pl-10 text-sm text-slate-100 placeholder:text-slate-500 focus:border-[#00ffaa]/50 focus:outline-none"
-                  />
+            {/* TOP PICKS HORIZONTAL CAROUSEL (SESUAI REFERENSI SCREENSHOT) */}
+            {!debouncedSearch && topPicks.length > 0 && (
+              <section>
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className={`text-lg font-extrabold tracking-tight ${theme.textPrimary}`}>
+                    Top Picks
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveCategory("Semua Menu");
+                      document.getElementById("rekomendasi-section")?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    className={`text-xs font-bold ${theme.accentText}`}
+                  >
+                    Lihat Semua
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    menuCacheRef.current = {};
-                    fetchCatalog(false, true);
-                    pushToast("Katalog menu disegarkan.");
-                  }}
-                  className="glass-panel inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl text-slate-300 transition hover:border-[#00ffaa]/40 hover:text-[#00ffaa]"
-                  title="Refresh Katalog"
-                >
-                  <RefreshCw className="h-4 w-4" />
-                </button>
-              </div>
 
+                <div className="no-scrollbar -mx-4 flex gap-3.5 overflow-x-auto px-4 pb-2">
+                  {topPicks.map((m) => {
+                    const isOut = m.statusStok.toLowerCase() === "habis";
+                    return (
+                      <article
+                        key={m.menuId}
+                        className={`flex w-[195px] shrink-0 flex-col rounded-3xl p-2.5 transition duration-200 sm:w-[215px] ${theme.cardBg} ${theme.cardBorder} ${theme.cardHover} ${
+                          isOut ? "opacity-60" : ""
+                        }`}
+                      >
+                        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-200/40">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={
+                              m.fotoUrl ||
+                              "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=800&q=80"
+                            }
+                            alt={m.nama}
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                          <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-extrabold text-slate-800 shadow-sm">
+                            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                            4.9
+                          </span>
+                        </div>
+                        <div className="flex flex-1 flex-col px-1 pt-2.5">
+                          <h3 className={`line-clamp-2 text-sm leading-snug font-bold ${theme.textPrimary}`}>
+                            {m.nama}
+                          </h3>
+                          <p className={`mt-0.5 truncate text-[11px] ${theme.textMuted}`}>
+                            {m.badgePromo || m.kategori}
+                          </p>
+                          <div className={`mt-1.5 flex items-center gap-1 text-[10px] ${theme.textMuted}`}>
+                            <Clock className="h-3 w-3" />
+                            <span>Siap 15 mnt &bull; {m.satuan}</span>
+                          </div>
+                          <div className="mt-auto flex items-center justify-between pt-3">
+                            <strong className={`text-sm font-extrabold ${theme.textPrimary}`}>
+                              {formatRupiah(m.harga)}
+                            </strong>
+                            <button
+                              type="button"
+                              disabled={isOut}
+                              onClick={() => openVariantModal(m)}
+                              className={`flex h-8 w-8 items-center justify-center rounded-full shadow-sm transition active:scale-95 disabled:opacity-40 ${theme.accentBg} ${theme.accentBgHover} ${theme.accentTextOnFill}`}
+                              aria-label={`Pesan ${m.nama}`}
+                            >
+                              <Plus className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {/* CATEGORY PILLS */}
+            <section id="rekomendasi-section" className="space-y-4">
               <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
                 {categories.map((cat) => {
                   const active = activeCategory === cat;
@@ -867,8 +1051,8 @@ export default function PempekApp() {
                       onClick={() => setActiveCategory(cat)}
                       className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${
                         active
-                          ? "bg-[#00ffaa] text-[#04140e]"
-                          : "glass-panel text-slate-300 hover:border-[#00ffaa]/40 hover:text-white"
+                          ? `${theme.accentBg} ${theme.accentTextOnFill} shadow-sm`
+                          : `${theme.cardBg} ${theme.cardBorder} ${theme.textSecondary} ${theme.cardHover}`
                       }`}
                     >
                       {cat}
@@ -876,114 +1060,134 @@ export default function PempekApp() {
                   );
                 })}
               </div>
-            </section>
 
-            {/* PRODUCT GRID */}
-            {menuLoading ? (
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-                {[1, 2, 3, 4].map((n) => (
-                  <div key={n} className="glass-panel animate-pulse overflow-hidden rounded-2xl">
-                    <div className="aspect-[4/3] bg-white/5" />
-                    <div className="space-y-2 p-3.5">
-                      <div className="h-3 w-1/2 rounded bg-white/10" />
-                      <div className="h-4 w-4/5 rounded bg-white/10" />
-                      <div className="h-8 w-full rounded bg-white/5" />
-                    </div>
-                  </div>
-                ))}
+              <div className="flex items-center justify-between">
+                <h2 className={`text-lg font-extrabold tracking-tight ${theme.textPrimary}`}>
+                  {activeCategory === "Semua Menu" ? "Rekomendasi Kami" : activeCategory}
+                </h2>
+                <span className={`text-xs font-semibold ${theme.textMuted}`}>
+                  {menus.length} menu tampil
+                </span>
               </div>
-            ) : menus.length === 0 ? (
-              <div className="glass-panel rounded-2xl p-10 text-center">
-                <h3 className="text-base font-bold text-slate-100">Menu tidak ditemukan</h3>
-                <p className="mt-1 text-sm text-slate-400">
-                  Coba kata kunci lain atau pilih kategori Semua Menu.
-                </p>
-              </div>
-            ) : (
-              <>
-                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-                  {menus.map((m) => {
-                    const isOut = m.statusStok.toLowerCase() === "habis";
-                    return (
-                      <article
-                        key={m.menuId}
-                        className={`glass-panel group flex flex-col overflow-hidden rounded-2xl transition duration-200 hover:-translate-y-1 hover:border-[#00ffaa]/40 hover:shadow-[0_0_24px_rgba(0,255,170,0.12)] ${
-                          isOut ? "opacity-65" : ""
-                        }`}
-                      >
-                        <div className="relative aspect-[4/3] overflow-hidden bg-slate-900">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={
-                              m.fotoUrl ||
-                              "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=800&q=80"
-                            }
-                            alt={m.nama}
-                            loading="lazy"
-                            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                          />
-                          {m.badgePromo && (
-                            <span className="absolute top-2.5 left-2.5 rounded-full border border-[#00ffaa]/40 bg-[#0b0f19]/85 px-2.5 py-0.5 text-[10px] font-bold text-[#00ffaa] backdrop-blur-md">
-                              {m.badgePromo}
-                            </span>
-                          )}
-                          {isOut && (
-                            <div className="absolute inset-0 flex items-center justify-center bg-[#0b0f19]/75 text-xs font-extrabold tracking-widest text-rose-400 uppercase">
-                              Stok Habis
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex flex-1 flex-col gap-1.5 p-3 sm:p-3.5">
-                          <span className="text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
-                            {m.kategori}
-                          </span>
-                          <h3 className="text-sm leading-snug font-bold text-slate-100">{m.nama}</h3>
-                          <p className="flex-1 text-xs leading-relaxed text-slate-400">{m.deskripsi}</p>
-                          <div className="mt-2 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
-                            <div>
-                              <div className="text-sm font-extrabold text-[#00ffaa]">
-                                {formatRupiah(m.harga)}
-                              </div>
-                              <div className="text-[10px] text-slate-500">per {m.satuan}</div>
-                            </div>
-                            <button
-                              type="button"
-                              disabled={isOut}
-                              onClick={() => openVariantModal(m)}
-                              className="rounded-xl bg-[#00ffaa] px-3 py-1.5 text-xs font-extrabold text-[#04140e] transition hover:bg-[#00e096] disabled:bg-white/10 disabled:text-slate-500"
-                            >
-                              {isOut ? "Habis" : "+ Pesan"}
-                            </button>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
 
-                {menuHasMore && (
-                  <div className="mt-6 text-center">
-                    <button
-                      type="button"
-                      disabled={menuLoadingMore}
-                      onClick={() => fetchCatalog(true, false)}
-                      className="glass-panel rounded-xl px-5 py-2.5 text-xs font-bold text-slate-200 transition hover:border-[#00ffaa]/40 hover:text-[#00ffaa] disabled:opacity-50"
+              {/* HORIZONTAL RECOMMENDATION CARDS (SESUAI REFERENSI SCREENSHOT: FOTO KIRI + BADGE, INFO & + ADD KANAN) */}
+              {menuLoading ? (
+                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+                  {[1, 2, 3, 4].map((n) => (
+                    <div
+                      key={n}
+                      className={`flex animate-pulse gap-3 rounded-3xl p-3 ${theme.cardBg} ${theme.cardBorder}`}
                     >
-                      {menuLoadingMore ? "Memuat..." : "Muat Menu Lainnya"}
-                    </button>
+                      <div className="h-24 w-24 shrink-0 rounded-2xl bg-slate-300/30" />
+                      <div className="flex-1 space-y-2 py-1">
+                        <div className="h-4 w-3/4 rounded bg-slate-300/30" />
+                        <div className="h-3 w-full rounded bg-slate-300/20" />
+                        <div className="h-5 w-1/3 rounded bg-slate-300/30" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : menus.length === 0 ? (
+                <div className={`rounded-3xl p-10 text-center ${theme.cardBg} ${theme.cardBorder}`}>
+                  <h3 className={`text-base font-bold ${theme.textPrimary}`}>Menu tidak ditemukan</h3>
+                  <p className={`mt-1 text-xs ${theme.textSecondary}`}>
+                    Coba kata kunci lain atau pilih kategori Semua Menu.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+                    {menus.map((m) => {
+                      const isOut = m.statusStok.toLowerCase() === "habis";
+                      return (
+                        <article
+                          key={m.menuId}
+                          className={`flex items-stretch gap-3.5 rounded-3xl p-3 transition duration-200 ${theme.cardBg} ${theme.cardBorder} ${theme.cardHover} ${
+                            isOut ? "opacity-60" : ""
+                          }`}
+                        >
+                          <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl bg-slate-200/40 sm:h-32 sm:w-32">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={
+                                m.fotoUrl ||
+                                "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=800&q=80"
+                              }
+                              alt={m.nama}
+                              loading="lazy"
+                              className="h-full w-full object-cover"
+                            />
+                            {m.badgePromo && (
+                              <span
+                                className={`absolute top-2 left-2 rounded-full px-2 py-0.5 text-[10px] font-extrabold shadow-sm ${theme.badgeOverlayBg} ${theme.badgeOverlayText}`}
+                              >
+                                {m.badgePromo}
+                              </span>
+                            )}
+                            {isOut && (
+                              <div className="absolute inset-0 flex items-center justify-center bg-black/65 text-[11px] font-extrabold tracking-wider text-white uppercase">
+                                Habis
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
+                            <div>
+                              <h3 className={`text-sm leading-snug font-extrabold sm:text-base ${theme.textPrimary}`}>
+                                {m.nama}
+                              </h3>
+                              <p className={`mt-1 line-clamp-2 text-xs leading-relaxed ${theme.textSecondary}`}>
+                                {m.deskripsi}
+                              </p>
+                            </div>
+
+                            <div className="mt-2.5 flex items-center justify-between gap-2">
+                              <div>
+                                <div className={`text-sm font-extrabold sm:text-base ${theme.textPrimary}`}>
+                                  {formatRupiah(m.harga)}
+                                </div>
+                                <div className={`text-[10px] ${theme.textMuted}`}>per {m.satuan}</div>
+                              </div>
+                              <button
+                                type="button"
+                                disabled={isOut}
+                                onClick={() => openVariantModal(m)}
+                                className={`inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-xs font-extrabold shadow-sm transition active:scale-95 disabled:opacity-40 ${theme.accentBg} ${theme.accentBgHover} ${theme.accentTextOnFill}`}
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                                {isOut ? "Habis" : "Pesan"}
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
                   </div>
-                )}
-              </>
-            )}
+
+                  {menuHasMore && (
+                    <div className="pt-2 text-center">
+                      <button
+                        type="button"
+                        disabled={menuLoadingMore}
+                        onClick={() => fetchCatalog(true, false)}
+                        className={`rounded-full px-6 py-2.5 text-xs font-bold transition disabled:opacity-50 ${theme.cardBg} ${theme.cardBorder} ${theme.textPrimary} ${theme.cardHover}`}
+                      >
+                        {menuLoadingMore ? "Memuat..." : "Muat Menu Lainnya"}
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
           </div>
         )}
 
-        {/* ================= TRACK ORDER VIEW ================= */}
+        {/* ================= VIEW 2: LACAK PESANAN ================= */}
         {view === "track" && (
-          <section className="glass-panel mx-auto max-w-2xl rounded-3xl p-5 sm:p-7">
-            <h2 className="text-xl font-extrabold text-white">Lacak Status Pesanan</h2>
-            <p className="mt-1 mb-4 text-xs text-slate-400">
-              Masukkan Nomor Order (contoh: <code className="text-[#00ffaa]">ORD-20261224-0001</code>) atau Nomor WhatsApp Anda.
+          <section className={`mx-auto max-w-2xl rounded-3xl p-5 sm:p-7 ${theme.cardBg} ${theme.cardBorder}`}>
+            <h2 className={`text-xl font-extrabold ${theme.textPrimary}`}>Lacak Status Pesanan</h2>
+            <p className={`mt-1 mb-4 text-xs ${theme.textSecondary}`}>
+              Masukkan Nomor Order (contoh: <code className={theme.accentText}>ORD-20261224-0001</code>) atau Nomor WhatsApp Anda.
             </p>
             <form onSubmit={handleTrackSubmit} className="flex flex-wrap gap-2.5">
               <input
@@ -992,12 +1196,12 @@ export default function PempekApp() {
                 onChange={(e) => setTrackQuery(e.target.value)}
                 placeholder="Ketik Nomor Order atau No WhatsApp..."
                 required
-                className="glass-panel min-w-[200px] flex-1 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#00ffaa]/50 focus:outline-none"
+                className={`min-w-[200px] flex-1 rounded-full px-4 py-2.5 text-sm focus:outline-none ${theme.inputBg}`}
               />
               <button
                 type="submit"
                 disabled={trackLoading}
-                className="rounded-xl bg-[#00ffaa] px-5 py-2.5 text-sm font-extrabold text-[#04140e] transition hover:bg-[#00e096] disabled:opacity-50"
+                className={`rounded-full px-5 py-2.5 text-sm font-extrabold transition disabled:opacity-50 ${theme.accentBg} ${theme.accentBgHover} ${theme.accentTextOnFill}`}
               >
                 {trackLoading ? "Mencari..." : "Lacak Sekarang"}
               </button>
@@ -1006,22 +1210,22 @@ export default function PempekApp() {
             {trackResults !== null && (
               <div className="mt-5 space-y-3">
                 {trackResults.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-white/10 p-8 text-center text-sm text-slate-400">
+                  <div className={`rounded-2xl border border-dashed p-8 text-center text-sm ${theme.cardBorder} ${theme.textSecondary}`}>
                     Pesanan tidak ditemukan. Pastikan Nomor Order atau No WhatsApp sudah benar.
                   </div>
                 ) : (
                   trackResults.map((o) => {
                     const curIdx = ORDER_STEPS.indexOf(o.statusOrder);
                     return (
-                      <div key={o.orderId} className="rounded-2xl border border-white/10 bg-[#0b0f19]/70 p-4">
+                      <div key={o.orderId} className={`rounded-2xl p-4 ${theme.softSurface} ${theme.cardBorder}`}>
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
-                            <div className="text-sm font-extrabold text-[#00ffaa]">{o.orderId}</div>
-                            <div className="text-xs text-slate-400">
+                            <div className={`text-sm font-extrabold ${theme.accentText}`}>{o.orderId}</div>
+                            <div className={`text-xs ${theme.textSecondary}`}>
                               {o.waktuOrder} WIB &bull; {o.nama}
                             </div>
                           </div>
-                          <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${getStatusBadgeClass(o.statusOrder)}`}>
+                          <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${getStatusBadgeClass(o.statusOrder, theme.isDark)}`}>
                             {o.statusOrder}
                           </span>
                         </div>
@@ -1033,10 +1237,10 @@ export default function PempekApp() {
                                 key={st}
                                 className={`rounded-xl border px-2 py-2 text-center text-[11px] font-bold ${
                                   idx === curIdx
-                                    ? "border-[#00ffaa] bg-[#00ffaa] text-[#04140e]"
+                                    ? `${theme.accentBg} ${theme.accentTextOnFill} border-transparent`
                                     : idx < curIdx
-                                    ? "border-[#00ffaa]/35 bg-[#00ffaa]/12 text-[#00ffaa]"
-                                    : "border-white/10 bg-white/[0.02] text-slate-500"
+                                    ? `${theme.accentSoftBg} ${theme.accentText} ${theme.accentBorder}`
+                                    : `${theme.cardBg} ${theme.cardBorder} ${theme.textMuted}`
                                 }`}
                               >
                                 {st}
@@ -1045,12 +1249,12 @@ export default function PempekApp() {
                           </div>
                         )}
 
-                        <p className="text-xs text-slate-300">{o.ringkasan}</p>
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-xs">
-                          <span className="text-slate-400">
+                        <p className={`text-xs ${theme.textPrimary}`}>{o.ringkasan}</p>
+                        <div className={`mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-xs ${theme.isDark ? "border-white/10" : "border-black/10"}`}>
+                          <span className={theme.textSecondary}>
                             {o.metodeKirim} &bull; {o.metodeBayar}
                           </span>
-                          <strong className="text-sm text-[#00ffaa]">{formatRupiah(o.totalBayar)}</strong>
+                          <strong className={`text-sm ${theme.accentText}`}>{formatRupiah(o.totalBayar)}</strong>
                         </div>
                       </div>
                     );
@@ -1061,23 +1265,23 @@ export default function PempekApp() {
           </section>
         )}
 
-        {/* ================= ADMIN & DAPUR VIEW ================= */}
+        {/* ================= VIEW 3: PANEL ADMIN, DAPUR & PILIHAN TEMA ================= */}
         {view === "admin" && (
           <section>
             {!adminLoggedIn ? (
-              <div className="glass-panel mx-auto mt-6 max-w-md rounded-3xl p-6">
+              <div className={`mx-auto mt-6 max-w-md rounded-3xl p-6 ${theme.cardBg} ${theme.cardBorder}`}>
                 <div className="mb-5 text-center">
-                  <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#00ffaa]/40 bg-[#00ffaa]/12 text-[#00ffaa]">
+                  <div className={`mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl ${theme.accentSoftBg} ${theme.accentText}`}>
                     <Lock className="h-5 w-5" />
                   </div>
-                  <h2 className="text-lg font-extrabold text-white">Panel Admin &amp; Dapur</h2>
-                  <p className="mt-1 text-xs text-slate-400">
-                    Masukkan PIN Admin untuk mengelola pesanan dan stok menu.
+                  <h2 className={`text-lg font-extrabold ${theme.textPrimary}`}>Panel Admin &amp; Dapur</h2>
+                  <p className={`mt-1 text-xs ${theme.textSecondary}`}>
+                    Login dengan PIN Admin untuk kelola pesanan, stok menu, dan ubah tema musiman.
                   </p>
                 </div>
                 <form onSubmit={handleAdminLogin} className="space-y-3">
                   <div>
-                    <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                    <label className={`mb-1.5 block text-[11px] font-bold tracking-wider uppercase ${theme.textSecondary}`}>
                       PIN Akses
                     </label>
                     <input
@@ -1086,13 +1290,13 @@ export default function PempekApp() {
                       onChange={(e) => setAdminPinInput(e.target.value)}
                       placeholder="Masukkan PIN (default: 123456)"
                       required
-                      className="glass-panel w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#00ffaa]/50 focus:outline-none"
+                      className={`w-full rounded-xl px-4 py-2.5 text-sm focus:outline-none ${theme.inputBg}`}
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={adminVerifying}
-                    className="w-full rounded-xl bg-[#00ffaa] py-2.5 text-sm font-extrabold text-[#04140e] transition hover:bg-[#00e096] disabled:opacity-50"
+                    className={`w-full rounded-xl py-2.5 text-sm font-extrabold transition disabled:opacity-50 ${theme.accentBg} ${theme.accentBgHover} ${theme.accentTextOnFill}`}
                   >
                     {adminVerifying ? "Memverifikasi..." : "Masuk Panel Admin"}
                   </button>
@@ -1102,18 +1306,20 @@ export default function PempekApp() {
               <div>
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-xl font-extrabold text-white">Dashboard Dapur &amp; Admin</h2>
-                    <p className="text-xs text-slate-400">Terhubung langsung ke Neon PostgreSQL Singapore</p>
+                    <h2 className={`text-xl font-extrabold ${theme.textPrimary}`}>Dashboard Dapur &amp; Admin</h2>
+                    <p className={`text-xs ${theme.textSecondary}`}>
+                      Tema aktif: <strong>{theme.name}</strong>
+                    </p>
                   </div>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={() => {
                         if (adminSubtab === "orders") fetchAdminOrders(false);
-                        else fetchAdminMenus();
+                        else if (adminSubtab === "menus") fetchAdminMenus();
                         pushToast("Data Admin disegarkan.");
                       }}
-                      className="glass-panel inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-200 hover:border-[#00ffaa]/40 hover:text-[#00ffaa]"
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold ${theme.cardBg} ${theme.cardBorder} ${theme.textPrimary}`}
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                       Refresh
@@ -1125,7 +1331,7 @@ export default function PempekApp() {
                         setAdminPin("");
                         pushToast("Keluar dari Panel Admin.");
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-400 hover:bg-rose-500/25"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/15 px-3.5 py-2 text-xs font-bold text-rose-500 hover:bg-rose-500/25"
                     >
                       <LogOut className="h-3.5 w-3.5" />
                       Keluar
@@ -1135,133 +1341,129 @@ export default function PempekApp() {
 
                 {/* 3 METRIC CARDS (COMPACT 3-COLUMN GRID) */}
                 <div className="mb-5 grid grid-cols-3 gap-2.5 sm:gap-4">
-                  <div className="glass-panel rounded-2xl p-3 sm:p-4">
-                    <div className="text-[10px] font-bold tracking-wider text-slate-400 uppercase sm:text-xs">
+                  <div className={`rounded-2xl p-3 sm:p-4 ${theme.cardBg} ${theme.cardBorder}`}>
+                    <div className={`text-[10px] font-bold tracking-wider uppercase sm:text-xs ${theme.textMuted}`}>
                       Order Hari Ini
                     </div>
-                    <div className="mt-1.5 text-lg font-extrabold text-white sm:text-2xl">
+                    <div className={`mt-1 text-lg font-extrabold sm:text-2xl ${theme.textPrimary}`}>
                       {adminSummary.todayOrders}
                     </div>
                   </div>
-                  <div className="glass-panel rounded-2xl p-3 sm:p-4">
-                    <div className="text-[10px] font-bold tracking-wider text-slate-400 uppercase sm:text-xs">
+                  <div className={`rounded-2xl p-3 sm:p-4 ${theme.cardBg} ${theme.cardBorder}`}>
+                    <div className={`text-[10px] font-bold tracking-wider uppercase sm:text-xs ${theme.textMuted}`}>
                       Perlu Diproses
                     </div>
-                    <div className="mt-1.5 text-lg font-extrabold text-amber-300 sm:text-2xl">
+                    <div className="mt-1 text-lg font-extrabold text-amber-500 sm:text-2xl">
                       {adminSummary.pendingOrders}
                     </div>
                   </div>
-                  <div className="glass-panel rounded-2xl p-3 sm:p-4">
-                    <div className="text-[10px] font-bold tracking-wider text-slate-400 uppercase sm:text-xs">
+                  <div className={`rounded-2xl p-3 sm:p-4 ${theme.cardBg} ${theme.cardBorder}`}>
+                    <div className={`text-[10px] font-bold tracking-wider uppercase sm:text-xs ${theme.textMuted}`}>
                       Omzet Hari Ini
                     </div>
-                    <div className="mt-1.5 break-words text-sm font-extrabold text-[#00ffaa] sm:text-2xl">
+                    <div className={`mt-1 break-words text-sm font-extrabold sm:text-2xl ${theme.accentText}`}>
                       {formatRupiah(adminSummary.todayRevenue)}
                     </div>
                   </div>
                 </div>
 
+                {/* ADMIN SUBTABS: PESANAN, MENU, TEMA & PENGATURAN */}
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setAdminSubtab("orders")}
-                      className={`rounded-full px-4 py-2 text-xs font-bold transition ${
-                        adminSubtab === "orders"
-                          ? "bg-[#00ffaa] text-[#04140e]"
-                          : "glass-panel text-slate-300"
-                      }`}
-                    >
-                      Pesanan Masuk
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAdminSubtab("menus")}
-                      className={`rounded-full px-4 py-2 text-xs font-bold transition ${
-                        adminSubtab === "menus"
-                          ? "bg-[#00ffaa] text-[#04140e]"
-                          : "glass-panel text-slate-300"
-                      }`}
-                    >
-                      Kelola Menu &amp; Stok
-                    </button>
+                  <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+                    {[
+                      { id: "orders" as const, label: "Pesanan Masuk" },
+                      { id: "menus" as const, label: "Kelola Menu & Stok" },
+                      { id: "theme" as const, label: "Tema & Pengaturan" },
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setAdminSubtab(tab.id)}
+                        className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${
+                          adminSubtab === tab.id
+                            ? `${theme.accentBg} ${theme.accentTextOnFill} shadow-sm`
+                            : `${theme.cardBg} ${theme.cardBorder} ${theme.textSecondary}`
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
                   </div>
                   {adminSubtab === "menus" && (
                     <button
                       type="button"
                       onClick={() => openMenuEditor()}
-                      className="rounded-xl bg-[#00ffaa] px-3.5 py-2 text-xs font-extrabold text-[#04140e] hover:bg-[#00e096]"
+                      className={`rounded-full px-4 py-2 text-xs font-extrabold ${theme.accentBg} ${theme.accentBgHover} ${theme.accentTextOnFill}`}
                     >
-                      + Tambah Menu Baru
+                      + Tambah Menu
                     </button>
                   )}
                 </div>
 
-                {adminSubtab === "orders" ? (
+                {/* ADMIN SUBTAB 1: ORDERS */}
+                {adminSubtab === "orders" && (
                   <div>
                     <div className="mb-4 flex flex-wrap gap-2.5">
                       <div className="relative min-w-[200px] flex-1">
-                        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                        <Search className={`pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 ${theme.textMuted}`} />
                         <input
                           type="search"
                           value={adminSearch}
                           onChange={(e) => setAdminSearch(e.target.value)}
                           placeholder="Cari Order ID, Nama, atau No WA..."
-                          className="glass-panel w-full rounded-xl py-2.5 pr-4 pl-10 text-sm text-white placeholder:text-slate-500 focus:border-[#00ffaa]/50 focus:outline-none"
+                          className={`w-full rounded-full py-2.5 pr-4 pl-10 text-sm focus:outline-none ${theme.inputBg}`}
                         />
                       </div>
                       <select
                         value={adminStatusFilter}
                         onChange={(e) => setAdminStatusFilter(e.target.value)}
-                        className="glass-panel rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-[#00ffaa]/50 focus:outline-none"
+                        className={`rounded-full px-4 py-2.5 text-sm focus:outline-none ${theme.inputBg}`}
                       >
-                        <option value="Semua" className="bg-[#151b26]">Semua Status</option>
+                        <option value="Semua" className={selectOptionBg}>Semua Status</option>
                         {ALL_STATUSES.map((st) => (
-                          <option key={st} value={st} className="bg-[#151b26]">
-                            {st}
-                          </option>
+                          <option key={st} value={st} className={selectOptionBg}>{st}</option>
                         ))}
                       </select>
                     </div>
 
                     {adminOrdersLoading && adminOrders.length === 0 ? (
                       <div className="space-y-3">
-                        <div className="glass-panel h-28 animate-pulse rounded-2xl" />
-                        <div className="glass-panel h-28 animate-pulse rounded-2xl" />
+                        <div className={`h-28 animate-pulse rounded-2xl ${theme.cardBg}`} />
+                        <div className={`h-28 animate-pulse rounded-2xl ${theme.cardBg}`} />
                       </div>
                     ) : adminOrders.length === 0 ? (
-                      <div className="glass-panel rounded-2xl p-10 text-center text-sm text-slate-400">
+                      <div className={`rounded-2xl p-10 text-center text-sm ${theme.cardBg} ${theme.cardBorder} ${theme.textSecondary}`}>
                         Belum ada pesanan yang sesuai filter.
                       </div>
                     ) : (
                       <div className="space-y-3">
                         {adminOrders.map((o) => (
-                          <div key={o.orderId} className="glass-panel rounded-2xl p-4">
+                          <div key={o.orderId} className={`rounded-2xl p-4 ${theme.cardBg} ${theme.cardBorder}`}>
                             <div className="flex flex-wrap items-start justify-between gap-2">
                               <div>
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <strong className="text-sm text-[#00ffaa]">{o.orderId}</strong>
-                                  <span className="text-xs text-slate-400">({o.waktuOrder})</span>
+                                  <strong className={`text-sm ${theme.accentText}`}>{o.orderId}</strong>
+                                  <span className={`text-xs ${theme.textMuted}`}>({o.waktuOrder})</span>
                                 </div>
-                                <div className="mt-0.5 text-sm font-bold text-white">
+                                <div className={`mt-0.5 text-sm font-bold ${theme.textPrimary}`}>
                                   {o.nama} &bull; {o.noWa}
                                 </div>
                               </div>
                               <div className="text-right">
-                                <span className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-bold ${getStatusBadgeClass(o.statusOrder)}`}>
+                                <span className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-bold ${getStatusBadgeClass(o.statusOrder, theme.isDark)}`}>
                                   {o.statusOrder}
                                 </span>
-                                <div className="mt-1 text-sm font-extrabold text-[#00ffaa]">
+                                <div className={`mt-1 text-sm font-extrabold ${theme.accentText}`}>
                                   {formatRupiah(o.totalBayar)}
                                 </div>
                               </div>
                             </div>
-                            <p className="mt-2.5 text-xs text-slate-200">{o.ringkasan}</p>
-                            <p className="mt-1 text-[11px] text-slate-400">
+                            <p className={`mt-2.5 text-xs ${theme.textPrimary}`}>{o.ringkasan}</p>
+                            <p className={`mt-1 text-[11px] ${theme.textSecondary}`}>
                               {o.metodeKirim} | {o.metodeBayar} | {o.alamat}
                               {o.catatan ? ` | Catatan: ${o.catatan}` : ""}
                             </p>
-                            <div className="mt-3 flex flex-wrap gap-1.5 border-t border-white/10 pt-3">
+                            <div className={`mt-3 flex flex-wrap gap-1.5 border-t pt-3 ${theme.isDark ? "border-white/10" : "border-black/10"}`}>
                               {ALL_STATUSES.map((st) => {
                                 const isCur = o.statusOrder === st;
                                 return (
@@ -1270,12 +1472,12 @@ export default function PempekApp() {
                                     type="button"
                                     disabled={isCur}
                                     onClick={() => handleUpdateOrderStatus(o.orderId, st)}
-                                    className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition ${
+                                    className={`rounded-full px-3 py-1.5 text-[11px] font-bold transition ${
                                       isCur
-                                        ? "bg-[#00ffaa] text-[#04140e]"
+                                        ? `${theme.accentBg} ${theme.accentTextOnFill}`
                                         : st === "Dibatalkan"
-                                        ? "border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20"
-                                        : "border border-white/10 bg-white/5 text-slate-300 hover:border-[#00ffaa]/40 hover:text-[#00ffaa]"
+                                        ? "border border-rose-500/30 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20"
+                                        : `${theme.softSurface} ${theme.textSecondary} hover:opacity-80`
                                     }`}
                                   >
                                     {st}
@@ -1291,7 +1493,7 @@ export default function PempekApp() {
                               type="button"
                               disabled={adminOrdersLoading}
                               onClick={() => fetchAdminOrders(true)}
-                              className="glass-panel rounded-xl px-5 py-2.5 text-xs font-bold text-slate-200 hover:border-[#00ffaa]/40 hover:text-[#00ffaa]"
+                              className={`rounded-full px-5 py-2.5 text-xs font-bold ${theme.cardBg} ${theme.cardBorder} ${theme.textPrimary}`}
                             >
                               {adminOrdersLoading ? "Memuat..." : "Muat Pesanan Lainnya"}
                             </button>
@@ -1300,11 +1502,14 @@ export default function PempekApp() {
                       </div>
                     )}
                   </div>
-                ) : (
-                  <div className="glass-panel overflow-x-auto rounded-2xl">
+                )}
+
+                {/* ADMIN SUBTAB 2: MENUS */}
+                {adminSubtab === "menus" && (
+                  <div className={`overflow-x-auto rounded-2xl ${theme.cardBg} ${theme.cardBorder}`}>
                     <table className="w-full border-collapse text-left text-xs sm:text-sm">
                       <thead>
-                        <tr className="border-b border-white/10 bg-[#0b0f19]/75 text-[11px] text-slate-400 uppercase">
+                        <tr className={`border-b text-[11px] uppercase ${theme.softSurface} ${theme.textSecondary} ${theme.isDark ? "border-white/10" : "border-black/10"}`}>
                           <th className="px-3.5 py-3">ID &amp; Menu</th>
                           <th className="px-3.5 py-3">Kategori</th>
                           <th className="px-3.5 py-3">Harga</th>
@@ -1315,7 +1520,7 @@ export default function PempekApp() {
                       <tbody>
                         {adminMenusLoading ? (
                           <tr>
-                            <td colSpan={5} className="p-6 text-center text-slate-400">
+                            <td colSpan={5} className={`p-6 text-center ${theme.textSecondary}`}>
                               Memuat daftar menu...
                             </td>
                           </tr>
@@ -1323,25 +1528,25 @@ export default function PempekApp() {
                           adminMenus.map((m) => {
                             const avail = m.statusStok.toLowerCase() !== "habis";
                             return (
-                              <tr key={m.menuId} className="border-b border-white/5 align-top">
+                              <tr key={m.menuId} className={`border-b align-top ${theme.isDark ? "border-white/5" : "border-black/5"}`}>
                                 <td className="px-3.5 py-3">
-                                  <div className="font-bold text-white">{m.nama}</div>
-                                  <div className="text-[11px] text-slate-500">
+                                  <div className={`font-bold ${theme.textPrimary}`}>{m.nama}</div>
+                                  <div className={`text-[11px] ${theme.textMuted}`}>
                                     {m.menuId}
                                     {m.badgePromo ? ` • ${m.badgePromo}` : ""}
                                   </div>
                                 </td>
-                                <td className="px-3.5 py-3 text-slate-300">{m.kategori}</td>
+                                <td className={`px-3.5 py-3 ${theme.textSecondary}`}>{m.kategori}</td>
                                 <td className="px-3.5 py-3 whitespace-nowrap">
-                                  <strong className="text-[#00ffaa]">{formatRupiah(m.harga)}</strong>
-                                  <span className="text-slate-500"> / {m.satuan}</span>
+                                  <strong className={theme.accentText}>{formatRupiah(m.harga)}</strong>
+                                  <span className={theme.textMuted}> / {m.satuan}</span>
                                 </td>
                                 <td className="px-3.5 py-3">
                                   <span
                                     className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                                       avail
-                                        ? "bg-[#00ffaa]/15 text-[#00ffaa]"
-                                        : "bg-rose-500/15 text-rose-400"
+                                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                                        : "bg-rose-500/15 text-rose-500"
                                     }`}
                                   >
                                     {m.statusStok}
@@ -1352,17 +1557,17 @@ export default function PempekApp() {
                                     <button
                                       type="button"
                                       onClick={() => openMenuEditor(m)}
-                                      className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-slate-200 hover:border-[#00ffaa]/40 hover:text-[#00ffaa]"
+                                      className={`rounded-full px-3 py-1.5 text-xs font-bold ${theme.softSurface} ${theme.textPrimary}`}
                                     >
                                       Edit
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => handleToggleStock(m.menuId, avail ? "Habis" : "Tersedia")}
-                                      className={`rounded-lg px-2.5 py-1.5 text-xs font-bold ${
+                                      className={`rounded-full px-3 py-1.5 text-xs font-bold ${
                                         avail
-                                          ? "border border-rose-500/30 bg-rose-500/15 text-rose-400"
-                                          : "bg-[#00ffaa] text-[#04140e]"
+                                          ? "border border-rose-500/30 bg-rose-500/10 text-rose-500"
+                                          : `${theme.accentBg} ${theme.accentTextOnFill}`
                                       }`}
                                     >
                                       {avail ? "Set Habis" : "Aktifkan"}
@@ -1377,86 +1582,256 @@ export default function PempekApp() {
                     </table>
                   </div>
                 )}
+
+                {/* ADMIN SUBTAB 3: PILIHAN TEMA MUSIMAN & PENGATURAN TOKO */}
+                {adminSubtab === "theme" && (
+                  <div className="space-y-5">
+                    <div className={`rounded-3xl p-5 ${theme.cardBg} ${theme.cardBorder}`}>
+                      <div className="mb-4 flex items-center gap-2.5">
+                        <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${theme.accentSoftBg} ${theme.accentText}`}>
+                          <Palette className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <h3 className={`text-base font-extrabold ${theme.textPrimary}`}>
+                            Pilih Tema Musiman Storefront
+                          </h3>
+                          <p className={`text-xs ${theme.textSecondary}`}>
+                            Klik salah satu tema di bawah ini — perubahan langsung tersimpan di Neon PostgreSQL dan tampil untuk seluruh pelanggan.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                        {THEME_LIST.map((t) => {
+                          const isActive = config.activeTheme === t.key;
+                          const isSaving = savingThemeKey === t.key;
+                          return (
+                            <button
+                              key={t.key}
+                              type="button"
+                              disabled={Boolean(savingThemeKey)}
+                              onClick={() => handleSelectTheme(t.key)}
+                              className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition ${
+                                isActive
+                                  ? `${theme.accentBorder} ${theme.accentSoftBg} ring-2 ring-offset-0`
+                                  : `${theme.cardBorder} ${theme.softSurface} hover:opacity-90`
+                              }`}
+                            >
+                              <div>
+                                <div className="mb-2.5 flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-1.5">
+                                    {t.swatches.map((hex, i) => (
+                                      <span
+                                        key={i}
+                                        className="h-5 w-5 rounded-full border border-black/15 shadow-sm"
+                                        style={{ backgroundColor: hex }}
+                                      />
+                                    ))}
+                                  </div>
+                                  {isActive ? (
+                                    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${theme.accentBg} ${theme.accentTextOnFill}`}>
+                                      <Check className="h-3 w-3" />
+                                      Aktif
+                                    </span>
+                                  ) : (
+                                    <span className={`text-[11px] font-bold ${theme.textMuted}`}>
+                                      {isSaving ? "Menyimpan..." : "Pilih Tema"}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className={`text-sm font-extrabold ${theme.textPrimary}`}>{t.name}</div>
+                                <p className={`mt-1 text-xs leading-relaxed ${theme.textSecondary}`}>
+                                  {t.description}
+                                </p>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* PENGATURAN KONTAK & ALAMAT DAPUR */}
+                    <form
+                      onSubmit={handleSaveStoreSettings}
+                      className={`rounded-3xl p-5 ${theme.cardBg} ${theme.cardBorder}`}
+                    >
+                      <h3 className={`mb-3 text-base font-extrabold ${theme.textPrimary}`}>
+                        Pengaturan Kontak &amp; Alamat Dapur
+                      </h3>
+                      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                        <div>
+                          <label className={`mb-1 block text-[11px] font-bold uppercase ${theme.textSecondary}`}>
+                            Nomor WhatsApp Admin (628xxx)
+                          </label>
+                          <input
+                            type="tel"
+                            required
+                            value={cfgAdminWa}
+                            onChange={(e) => setCfgAdminWa(e.target.value)}
+                            className={`w-full rounded-xl px-3.5 py-2.5 text-sm focus:outline-none ${theme.inputBg}`}
+                          />
+                        </div>
+                        <div>
+                          <label className={`mb-1 block text-[11px] font-bold uppercase ${theme.textSecondary}`}>
+                            Alamat Dapur (Tampil di Header &amp; Nota)
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={cfgStoreAddress}
+                            onChange={(e) => setCfgStoreAddress(e.target.value)}
+                            className={`w-full rounded-xl px-3.5 py-2.5 text-sm focus:outline-none ${theme.inputBg}`}
+                          />
+                        </div>
+                      </div>
+                      <div className="mt-4 flex justify-end">
+                        <button
+                          type="submit"
+                          disabled={savingStoreSettings}
+                          className={`rounded-full px-5 py-2.5 text-xs font-extrabold transition disabled:opacity-50 ${theme.accentBg} ${theme.accentBgHover} ${theme.accentTextOnFill}`}
+                        >
+                          {savingStoreSettings ? "Menyimpan..." : "Simpan Pengaturan Toko"}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                )}
               </div>
             )}
           </section>
         )}
       </main>
 
-      {/* FLOATING BOTTOM CART BAR */}
+      {/* FLOATING CART SUMMARY BAR (ABOVE MOBILE BOTTOM NAV) */}
       {view === "store" && cartTotals.totalQty > 0 && (
-        <div className="glass-panel-strong fixed bottom-4 left-1/2 z-40 flex w-[calc(100%-32px)] max-w-lg -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border-[#00ffaa]/40 px-4 py-3 shadow-[0_16px_40px_rgba(0,0,0,0.6),0_0_24px_rgba(0,255,170,0.16)]">
+        <div
+          className={`fixed bottom-20 left-1/2 z-40 flex w-[calc(100%-32px)] max-w-md -translate-x-1/2 items-center justify-between gap-3 rounded-full px-5 py-3 shadow-2xl md:bottom-5 ${theme.accentBg} ${theme.accentTextOnFill}`}
+        >
           <div>
-            <div className="text-xs font-bold text-white">{cartTotals.totalQty} item di keranjang</div>
-            <div className="text-sm font-extrabold text-[#00ffaa]">{formatRupiah(cartTotals.subtotal)}</div>
+            <div className="text-[11px] font-semibold opacity-90">{cartTotals.totalQty} item di keranjang</div>
+            <div className="text-sm font-extrabold">{formatRupiah(cartTotals.subtotal)}</div>
           </div>
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="rounded-xl bg-[#00ffaa] px-4 py-2 text-xs font-extrabold text-[#04140e] hover:bg-[#00e096]"
+            className="rounded-full bg-white px-4 py-1.5 text-xs font-extrabold text-slate-900 shadow-sm hover:bg-white/90"
           >
-            Lihat Keranjang
+            Checkout
           </button>
         </div>
       )}
 
+      {/* MOBILE BOTTOM NAVIGATION BAR (SESUAI REFERENSI SCREENSHOT) */}
+      <nav
+        className={`fixed right-0 bottom-0 left-0 z-40 border-t backdrop-blur-xl md:hidden ${theme.bottomNavBg}`}
+        aria-label="Navigasi Bawah"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-4 py-2">
+          <button
+            type="button"
+            onClick={() => setView("store")}
+            className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
+              view === "store" ? theme.accentText : theme.textMuted
+            }`}
+          >
+            <Home className="h-5 w-5" />
+            <span>Menu</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("track")}
+            className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
+              view === "track" ? theme.accentText : theme.textMuted
+            }`}
+          >
+            <Search className="h-5 w-5" />
+            <span>Lacak</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            className={`relative flex flex-col items-center gap-1 text-[10px] font-bold ${theme.textMuted}`}
+          >
+            <ShoppingBag className="h-5 w-5" />
+            {cartTotals.totalQty > 0 && (
+              <span className={`absolute -top-0.5 right-5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-extrabold ${theme.accentBg} ${theme.accentTextOnFill}`}>
+                {cartTotals.totalQty}
+              </span>
+            )}
+            <span>Keranjang</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("admin")}
+            className={`flex flex-col items-center gap-1 text-[10px] font-bold ${
+              view === "admin" ? theme.accentText : theme.textMuted
+            }`}
+          >
+            <Lock className="h-5 w-5" />
+            <span>Admin</span>
+          </button>
+        </div>
+      </nav>
+
       {/* CART DRAWER */}
       {cartOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-sm">
           <div className="flex-1" onClick={() => setCartOpen(false)} />
-          <aside className="glass-panel-strong flex h-full w-full max-w-md flex-col border-l border-white/10">
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-              <h2 className="text-base font-extrabold text-white">Keranjang Belanja</h2>
+          <aside className={`flex h-full w-full max-w-md flex-col shadow-2xl ${theme.modalBg}`}>
+            <div className={`flex items-center justify-between border-b px-5 py-4 ${theme.isDark ? "border-white/10" : "border-black/10"}`}>
+              <h2 className={`text-base font-extrabold ${theme.textPrimary}`}>Keranjang Belanja</h2>
               <button
                 type="button"
                 onClick={() => setCartOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-slate-400 hover:text-white"
+                className={`flex h-8 w-8 items-center justify-center rounded-full ${theme.softSurface} ${theme.textSecondary}`}
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto p-5">
               {cart.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-white/10 p-8 text-center text-sm text-slate-400">
+                <div className={`rounded-2xl border border-dashed p-8 text-center text-sm ${theme.cardBorder} ${theme.textSecondary}`}>
                   Keranjang masih kosong. Pilih pempek favorit Anda terlebih dahulu.
                 </div>
               ) : (
                 cart.map((it, idx) => (
-                  <div key={it.key} className="rounded-2xl border border-white/10 bg-[#0b0f19]/70 p-3.5">
+                  <div key={it.key} className={`rounded-2xl p-3.5 ${theme.softSurface} ${theme.cardBorder}`}>
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="text-sm font-bold text-white">{it.nama}</div>
-                        <div className="text-xs text-slate-400">
+                        <div className={`text-sm font-bold ${theme.textPrimary}`}>{it.nama}</div>
+                        <div className={`text-xs ${theme.textSecondary}`}>
                           {it.varian} &bull; {it.cuko}
                         </div>
                         {it.catatan && (
-                          <div className="mt-0.5 text-[11px] text-[#00ffaa]">Catatan: {it.catatan}</div>
+                          <div className={`mt-0.5 text-[11px] font-semibold ${theme.accentText}`}>
+                            Catatan: {it.catatan}
+                          </div>
                         )}
                       </div>
                       <button
                         type="button"
                         onClick={() => updateCartQty(idx, -it.qty)}
-                        className="text-slate-500 hover:text-rose-400"
+                        className="text-slate-400 hover:text-rose-500"
                         aria-label="Hapus item"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                     <div className="mt-3 flex items-center justify-between">
-                      <strong className="text-sm text-[#00ffaa]">{formatRupiah(it.harga * it.qty)}</strong>
-                      <div className="inline-flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-2 py-1">
+                      <strong className={`text-sm ${theme.accentText}`}>{formatRupiah(it.harga * it.qty)}</strong>
+                      <div className={`inline-flex items-center gap-2.5 rounded-full px-2 py-1 ${theme.cardBg} ${theme.cardBorder}`}>
                         <button
                           type="button"
                           onClick={() => updateCartQty(idx, -1)}
-                          className="flex h-6 w-6 items-center justify-center rounded-md bg-white/10 text-white hover:bg-[#00ffaa] hover:text-[#04140e]"
+                          className={`flex h-6 w-6 items-center justify-center rounded-full ${theme.softSurface} ${theme.textPrimary}`}
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </button>
-                        <span className="min-w-5 text-center text-xs font-bold">{it.qty}</span>
+                        <span className={`min-w-5 text-center text-xs font-bold ${theme.textPrimary}`}>{it.qty}</span>
                         <button
                           type="button"
                           onClick={() => updateCartQty(idx, 1)}
-                          className="flex h-6 w-6 items-center justify-center rounded-md bg-white/10 text-white hover:bg-[#00ffaa] hover:text-[#04140e]"
+                          className={`flex h-6 w-6 items-center justify-center rounded-full ${theme.accentBg} ${theme.accentTextOnFill}`}
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </button>
@@ -1466,14 +1841,14 @@ export default function PempekApp() {
                 ))
               )}
             </div>
-            <div className="border-t border-white/10 bg-[#0b0f19]/80 p-5">
-              <div className="mb-1 flex justify-between text-xs text-slate-400">
+            <div className={`border-t p-5 ${theme.isDark ? "border-white/10" : "border-black/10"}`}>
+              <div className={`mb-1 flex justify-between text-xs ${theme.textSecondary}`}>
                 <span>Total Item</span>
-                <strong className="text-slate-200">{cartTotals.totalQty} item</strong>
+                <strong className={theme.textPrimary}>{cartTotals.totalQty} item</strong>
               </div>
-              <div className="mb-4 flex justify-between text-base font-extrabold text-white">
+              <div className={`mb-4 flex justify-between text-base font-extrabold ${theme.textPrimary}`}>
                 <span>Subtotal</span>
-                <span className="text-[#00ffaa]">{formatRupiah(cartTotals.subtotal)}</span>
+                <span className={theme.accentText}>{formatRupiah(cartTotals.subtotal)}</span>
               </div>
               <button
                 type="button"
@@ -1482,7 +1857,7 @@ export default function PempekApp() {
                   setCartOpen(false);
                   setCheckoutOpen(true);
                 }}
-                className="w-full rounded-xl bg-[#00ffaa] py-3 text-sm font-extrabold text-[#04140e] hover:bg-[#00e096] disabled:opacity-50"
+                className={`w-full rounded-full py-3 text-sm font-extrabold transition disabled:opacity-50 ${theme.accentBg} ${theme.accentBgHover} ${theme.accentTextOnFill}`}
               >
                 Lanjut ke Checkout
               </button>
@@ -1493,26 +1868,26 @@ export default function PempekApp() {
 
       {/* VARIANT & CUKO MODAL */}
       {selectedMenu && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="glass-panel-strong flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-              <h2 className="text-base font-extrabold text-white">{selectedMenu.nama}</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
+          <div className={`flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl shadow-2xl ${theme.modalBg}`}>
+            <div className={`flex items-center justify-between border-b px-5 py-4 ${theme.isDark ? "border-white/10" : "border-black/10"}`}>
+              <h2 className={`text-base font-extrabold ${theme.textPrimary}`}>{selectedMenu.nama}</h2>
               <button
                 type="button"
                 onClick={() => setSelectedMenu(null)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-slate-400 hover:text-white"
+                className={`flex h-8 w-8 items-center justify-center rounded-full ${theme.softSurface} ${theme.textSecondary}`}
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="space-y-4 overflow-y-auto p-5">
               <div className="flex items-start justify-between gap-3">
-                <p className="text-xs leading-relaxed text-slate-400">{selectedMenu.deskripsi}</p>
-                <strong className="shrink-0 text-base text-[#00ffaa]">{formatRupiah(selectedMenu.harga)}</strong>
+                <p className={`text-xs leading-relaxed ${theme.textSecondary}`}>{selectedMenu.deskripsi}</p>
+                <strong className={`shrink-0 text-base ${theme.accentText}`}>{formatRupiah(selectedMenu.harga)}</strong>
               </div>
 
               <div>
-                <div className="mb-2 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                <div className={`mb-2 text-[11px] font-bold tracking-wider uppercase ${theme.textSecondary}`}>
                   Pilih Penyajian
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -1521,10 +1896,10 @@ export default function PempekApp() {
                       key={v}
                       type="button"
                       onClick={() => setDraftVarian(v)}
-                      className={`rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition ${
+                      className={`rounded-2xl border px-3.5 py-2.5 text-left text-xs font-bold transition ${
                         draftVarian === v
-                          ? "border-[#00ffaa] bg-[#00ffaa]/12 text-[#00ffaa]"
-                          : "border-white/10 bg-[#0b0f19]/65 text-slate-300 hover:border-[#00ffaa]/35"
+                          ? `${theme.accentBorder} ${theme.accentSoftBg} ${theme.accentText}`
+                          : `${theme.cardBorder} ${theme.softSurface} ${theme.textSecondary}`
                       }`}
                     >
                       {v}
@@ -1534,7 +1909,7 @@ export default function PempekApp() {
               </div>
 
               <div>
-                <div className="mb-2 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                <div className={`mb-2 text-[11px] font-bold tracking-wider uppercase ${theme.textSecondary}`}>
                   Level Pedas Cuko
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -1543,10 +1918,10 @@ export default function PempekApp() {
                       key={c}
                       type="button"
                       onClick={() => setDraftCuko(c)}
-                      className={`rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition ${
+                      className={`rounded-2xl border px-3 py-2.5 text-left text-xs font-bold transition ${
                         draftCuko === c
-                          ? "border-[#00ffaa] bg-[#00ffaa]/12 text-[#00ffaa]"
-                          : "border-white/10 bg-[#0b0f19]/65 text-slate-300 hover:border-[#00ffaa]/35"
+                          ? `${theme.accentBorder} ${theme.accentSoftBg} ${theme.accentText}`
+                          : `${theme.cardBorder} ${theme.softSurface} ${theme.textSecondary}`
                       }`}
                     >
                       {c}
@@ -1556,7 +1931,7 @@ export default function PempekApp() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                <label className={`mb-1.5 block text-[11px] font-bold tracking-wider uppercase ${theme.textSecondary}`}>
                   Catatan Item (Opsional)
                 </label>
                 <input
@@ -1564,45 +1939,45 @@ export default function PempekApp() {
                   value={draftNote}
                   onChange={(e) => setDraftNote(e.target.value)}
                   placeholder="Contoh: potong kecil, banyakin timun..."
-                  className="glass-panel w-full rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#00ffaa]/50 focus:outline-none"
+                  className={`w-full rounded-xl px-3.5 py-2.5 text-sm focus:outline-none ${theme.inputBg}`}
                 />
               </div>
 
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                <span className={`text-[11px] font-bold tracking-wider uppercase ${theme.textSecondary}`}>
                   Jumlah Pesanan
                 </span>
-                <div className="inline-flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5">
+                <div className={`inline-flex items-center gap-3 rounded-full px-2.5 py-1.5 ${theme.softSurface} ${theme.cardBorder}`}>
                   <button
                     type="button"
                     onClick={() => setDraftQty((q) => Math.max(1, q - 1))}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-[#00ffaa] hover:text-[#04140e]"
+                    className={`flex h-7 w-7 items-center justify-center rounded-full ${theme.cardBg} ${theme.textPrimary}`}
                   >
                     <Minus className="h-3.5 w-3.5" />
                   </button>
-                  <strong className="min-w-6 text-center text-sm">{draftQty}</strong>
+                  <strong className={`min-w-6 text-center text-sm ${theme.textPrimary}`}>{draftQty}</strong>
                   <button
                     type="button"
                     onClick={() => setDraftQty((q) => q + 1)}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-[#00ffaa] hover:text-[#04140e]"
+                    className={`flex h-7 w-7 items-center justify-center rounded-full ${theme.accentBg} ${theme.accentTextOnFill}`}
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
             </div>
-            <div className="flex justify-end gap-2.5 border-t border-white/10 bg-[#0b0f19]/65 px-5 py-3.5">
+            <div className={`flex justify-end gap-2.5 border-t px-5 py-3.5 ${theme.isDark ? "border-white/10" : "border-black/10"}`}>
               <button
                 type="button"
                 onClick={() => setSelectedMenu(null)}
-                className="glass-panel rounded-xl px-4 py-2 text-xs font-bold text-slate-300"
+                className={`rounded-full px-4 py-2 text-xs font-bold ${theme.softSurface} ${theme.textSecondary}`}
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={addDraftToCart}
-                className="rounded-xl bg-[#00ffaa] px-5 py-2 text-xs font-extrabold text-[#04140e] hover:bg-[#00e096]"
+                className={`rounded-full px-5 py-2 text-xs font-extrabold ${theme.accentBg} ${theme.accentBgHover} ${theme.accentTextOnFill}`}
               >
                 Tambah &bull; {formatRupiah(selectedMenu.harga * draftQty)}
               </button>
@@ -1613,69 +1988,65 @@ export default function PempekApp() {
 
       {/* CHECKOUT MODAL */}
       {checkoutOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
           <form
             onSubmit={handleCheckoutSubmit}
-            className="glass-panel-strong flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl"
+            className={`flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl shadow-2xl ${theme.modalBg}`}
           >
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-              <h2 className="text-base font-extrabold text-white">Checkout Pesanan</h2>
+            <div className={`flex items-center justify-between border-b px-5 py-4 ${theme.isDark ? "border-white/10" : "border-black/10"}`}>
+              <h2 className={`text-base font-extrabold ${theme.textPrimary}`}>Checkout Pesanan</h2>
               <button
                 type="button"
                 onClick={() => setCheckoutOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-slate-400 hover:text-white"
+                className={`flex h-8 w-8 items-center justify-center rounded-full ${theme.softSurface} ${theme.textSecondary}`}
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="space-y-3.5 overflow-y-auto p-5">
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-400 uppercase">Nama Pemesan *</label>
+                <label className={`mb-1 block text-[11px] font-bold uppercase ${theme.textSecondary}`}>Nama Pemesan *</label>
                 <input
                   type="text"
                   required
                   value={coNama}
                   onChange={(e) => setCoNama(e.target.value)}
                   placeholder="Nama lengkap penerima"
-                  className="glass-panel w-full rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-[#00ffaa]/50 focus:outline-none"
+                  className={`w-full rounded-xl px-3.5 py-2.5 text-sm focus:outline-none ${theme.inputBg}`}
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-400 uppercase">
-                  Nomor WhatsApp Aktif *
-                </label>
+                <label className={`mb-1 block text-[11px] font-bold uppercase ${theme.textSecondary}`}>Nomor WhatsApp Aktif *</label>
                 <input
                   type="tel"
                   required
                   value={coNoWa}
                   onChange={(e) => setCoNoWa(e.target.value)}
                   placeholder="0812xxxxxxxx"
-                  className="glass-panel w-full rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-[#00ffaa]/50 focus:outline-none"
+                  className={`w-full rounded-xl px-3.5 py-2.5 text-sm focus:outline-none ${theme.inputBg}`}
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-400 uppercase">
-                  Metode Pengiriman *
-                </label>
+                <label className={`mb-1 block text-[11px] font-bold uppercase ${theme.textSecondary}`}>Metode Pengiriman *</label>
                 <select
                   value={coMetodeKirim}
                   onChange={(e) => setCoMetodeKirim(e.target.value)}
-                  className="glass-panel w-full rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-[#00ffaa]/50 focus:outline-none"
+                  className={`w-full rounded-xl px-3.5 py-2.5 text-sm focus:outline-none ${theme.inputBg}`}
                 >
-                  <option value="Kurir Instan Palembang" className="bg-[#151b26]">
+                  <option value="Kurir Instan Palembang" className={selectOptionBg}>
                     Kurir Instan Palembang ({formatRupiah(config.ongkir.instan)})
                   </option>
-                  <option value="Ambil di Dapur Ayuk Umi" className="bg-[#151b26]">
+                  <option value="Ambil di Dapur Ayuk Umi" className={selectOptionBg}>
                     Ambil di Dapur Ayuk Umi (Gratis Ongkir)
                   </option>
-                  <option value="Ekspedisi Kilat Luar Kota Vacuum" className="bg-[#151b26]">
+                  <option value="Ekspedisi Kilat Luar Kota Vacuum" className={selectOptionBg}>
                     Ekspedisi Kilat Luar Kota Vacuum ({formatRupiah(config.ongkir.ekspedisi)})
                   </option>
                 </select>
               </div>
               {!coMetodeKirim.toLowerCase().includes("ambil") && (
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-400 uppercase">
+                  <label className={`mb-1 block text-[11px] font-bold uppercase ${theme.textSecondary}`}>
                     Alamat Lengkap Pengiriman *
                   </label>
                   <textarea
@@ -1684,66 +2055,62 @@ export default function PempekApp() {
                     value={coAlamat}
                     onChange={(e) => setCoAlamat(e.target.value)}
                     placeholder="Jalan, nomor rumah, kelurahan, kota, patokan..."
-                    className="glass-panel w-full rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-[#00ffaa]/50 focus:outline-none"
+                    className={`w-full rounded-xl px-3.5 py-2.5 text-sm focus:outline-none ${theme.inputBg}`}
                   />
                 </div>
               )}
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-400 uppercase">
-                  Metode Pembayaran *
-                </label>
+                <label className={`mb-1 block text-[11px] font-bold uppercase ${theme.textSecondary}`}>Metode Pembayaran *</label>
                 <select
                   value={coMetodeBayar}
                   onChange={(e) => setCoMetodeBayar(e.target.value)}
-                  className="glass-panel w-full rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-[#00ffaa]/50 focus:outline-none"
+                  className={`w-full rounded-xl px-3.5 py-2.5 text-sm focus:outline-none ${theme.inputBg}`}
                 >
-                  <option value="QRIS" className="bg-[#151b26]">QRIS (Scan Instan)</option>
-                  <option value="Transfer Bank" className="bg-[#151b26]">Transfer Bank</option>
-                  <option value="COD Area Palembang" className="bg-[#151b26]">COD Area Palembang</option>
+                  <option value="QRIS" className={selectOptionBg}>QRIS (Scan Instan)</option>
+                  <option value="Transfer Bank" className={selectOptionBg}>Transfer Bank</option>
+                  <option value="COD Area Palembang" className={selectOptionBg}>COD Area Palembang</option>
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-400 uppercase">
-                  Catatan Tambahan (Opsional)
-                </label>
+                <label className={`mb-1 block text-[11px] font-bold uppercase ${theme.textSecondary}`}>Catatan Tambahan (Opsional)</label>
                 <input
                   type="text"
                   value={coCatatan}
                   onChange={(e) => setCoCatatan(e.target.value)}
                   placeholder="Contoh: Kirim sore jam 4, cuko dipisah..."
-                  className="glass-panel w-full rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-[#00ffaa]/50 focus:outline-none"
+                  className={`w-full rounded-xl px-3.5 py-2.5 text-sm focus:outline-none ${theme.inputBg}`}
                 />
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-[#0b0f19]/75 p-4 text-xs">
-                <div className="mb-1 flex justify-between text-slate-400">
+              <div className={`rounded-2xl p-4 text-xs ${theme.softSurface} ${theme.cardBorder}`}>
+                <div className={`mb-1 flex justify-between ${theme.textSecondary}`}>
                   <span>Subtotal Menu</span>
-                  <strong className="text-slate-100">{formatRupiah(cartTotals.subtotal)}</strong>
+                  <strong className={theme.textPrimary}>{formatRupiah(cartTotals.subtotal)}</strong>
                 </div>
-                <div className="mb-2 flex justify-between text-slate-400">
+                <div className={`mb-2 flex justify-between ${theme.textSecondary}`}>
                   <span>Estimasi Ongkir</span>
-                  <strong className="text-slate-100">
+                  <strong className={theme.textPrimary}>
                     {currentOngkir === 0 ? "Gratis (Rp 0)" : formatRupiah(currentOngkir)}
                   </strong>
                 </div>
-                <div className="flex justify-between border-t border-white/10 pt-2 text-sm font-extrabold text-white">
+                <div className={`flex justify-between border-t pt-2 text-sm font-extrabold ${theme.isDark ? "border-white/10" : "border-black/10"} ${theme.textPrimary}`}>
                   <span>Total Bayar</span>
-                  <span className="text-[#00ffaa]">{formatRupiah(cartTotals.subtotal + currentOngkir)}</span>
+                  <span className={theme.accentText}>{formatRupiah(cartTotals.subtotal + currentOngkir)}</span>
                 </div>
               </div>
             </div>
-            <div className="flex justify-end gap-2.5 border-t border-white/10 bg-[#0b0f19]/65 px-5 py-3.5">
+            <div className={`flex justify-end gap-2.5 border-t px-5 py-3.5 ${theme.isDark ? "border-white/10" : "border-black/10"}`}>
               <button
                 type="button"
                 onClick={() => setCheckoutOpen(false)}
-                className="glass-panel rounded-xl px-4 py-2 text-xs font-bold text-slate-300"
+                className={`rounded-full px-4 py-2 text-xs font-bold ${theme.softSurface} ${theme.textSecondary}`}
               >
                 Kembali
               </button>
               <button
                 type="submit"
                 disabled={submittingOrder}
-                className="rounded-xl bg-[#00ffaa] px-5 py-2 text-xs font-extrabold text-[#04140e] hover:bg-[#00e096] disabled:opacity-50"
+                className={`rounded-full px-5 py-2 text-xs font-extrabold disabled:opacity-50 ${theme.accentBg} ${theme.accentBgHover} ${theme.accentTextOnFill}`}
               >
                 {submittingOrder ? "Memproses..." : "Buat Pesanan Sekarang"}
               </button>
@@ -1752,94 +2119,82 @@ export default function PempekApp() {
         </div>
       )}
 
-      {/* RECEIPT MODAL (NOTA DIGITAL + SALIN + CETAK + WA) */}
+      {/* RECEIPT MODAL (NOTA DIGITAL) */}
       {receiptOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="glass-panel-strong flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl">
-            <div className="no-print flex items-center justify-between border-b border-white/10 px-5 py-4">
-              <h2 className="text-base font-extrabold text-white">Nota Digital Pesanan</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
+          <div className={`flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl shadow-2xl ${theme.modalBg}`}>
+            <div className={`no-print flex items-center justify-between border-b px-5 py-4 ${theme.isDark ? "border-white/10" : "border-black/10"}`}>
+              <h2 className={`text-base font-extrabold ${theme.textPrimary}`}>Nota Digital Pesanan</h2>
               <button
                 type="button"
                 onClick={() => setReceiptOrder(null)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-slate-400 hover:text-white"
+                className={`flex h-8 w-8 items-center justify-center rounded-full ${theme.softSurface} ${theme.textSecondary}`}
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div id="printable-receipt" className="overflow-y-auto p-5">
-              <div className="rounded-2xl border border-[#00ffaa]/35 bg-[#0b0f19]/80 p-5">
-                <div className="mb-3 border-b border-dashed border-white/15 pb-3 text-center">
-                  <div className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+              <div className={`rounded-2xl border p-5 ${theme.softSurface} ${theme.accentBorder}`}>
+                <div className={`mb-3 border-b border-dashed pb-3 text-center ${theme.isDark ? "border-white/15" : "border-black/15"}`}>
+                  <div className={`text-[11px] font-bold tracking-wider uppercase ${theme.textSecondary}`}>
                     {config.storeName}
                   </div>
-                  <div className="my-1 text-xl font-extrabold text-[#00ffaa]">{receiptOrder.orderId}</div>
-                  <div className="text-xs text-slate-400">{receiptOrder.waktuOrder} WIB</div>
+                  <div className={`my-1 text-xl font-extrabold ${theme.accentText}`}>{receiptOrder.orderId}</div>
+                  <div className={`text-xs ${theme.textMuted}`}>{receiptOrder.waktuOrder} WIB</div>
                 </div>
 
-                <div className="mb-3 space-y-1 text-xs text-slate-300">
-                  <div>
-                    <span className="text-slate-500">Pemesan:</span> <strong>{receiptOrder.nama}</strong> ({receiptOrder.noWa})
-                  </div>
-                  <div>
-                    <span className="text-slate-500">Pengiriman:</span> {receiptOrder.metodeKirim}
-                  </div>
-                  <div>
-                    <span className="text-slate-500">Alamat:</span> {receiptOrder.alamat}
-                  </div>
-                  <div>
-                    <span className="text-slate-500">Pembayaran:</span> {receiptOrder.metodeBayar}
-                  </div>
+                <div className={`mb-3 space-y-1 text-xs ${theme.textPrimary}`}>
+                  <div><span className={theme.textSecondary}>Pemesan:</span> <strong>{receiptOrder.nama}</strong> ({receiptOrder.noWa})</div>
+                  <div><span className={theme.textSecondary}>Pengiriman:</span> {receiptOrder.metodeKirim}</div>
+                  <div><span className={theme.textSecondary}>Alamat:</span> {receiptOrder.alamat}</div>
+                  <div><span className={theme.textSecondary}>Pembayaran:</span> {receiptOrder.metodeBayar}</div>
                   {receiptOrder.catatan && (
-                    <div>
-                      <span className="text-slate-500">Catatan:</span> {receiptOrder.catatan}
-                    </div>
+                    <div><span className={theme.textSecondary}>Catatan:</span> {receiptOrder.catatan}</div>
                   )}
                 </div>
 
-                <div className="my-3 space-y-2 border-y border-dashed border-white/15 py-3 text-xs">
+                <div className={`my-3 space-y-2 border-y border-dashed py-3 text-xs ${theme.isDark ? "border-white/15" : "border-black/15"}`}>
                   {receiptOrder.items.map((it, idx) => (
                     <div key={idx} className="flex justify-between gap-2">
                       <div>
-                        <strong className="text-slate-100">
-                          {it.qty}x {it.nama}
-                        </strong>
-                        <div className="text-[11px] text-slate-400">
+                        <strong className={theme.textPrimary}>{it.qty}x {it.nama}</strong>
+                        <div className={`text-[11px] ${theme.textSecondary}`}>
                           {it.varian} &bull; {it.cuko}
                           {it.catatan ? ` • ${it.catatan}` : ""}
                         </div>
                       </div>
-                      <strong className="shrink-0 text-slate-100">{formatRupiah(it.lineTotal)}</strong>
+                      <strong className={`shrink-0 ${theme.textPrimary}`}>{formatRupiah(it.lineTotal)}</strong>
                     </div>
                   ))}
                 </div>
 
                 <div className="space-y-1 text-xs">
-                  <div className="flex justify-between text-slate-400">
+                  <div className={`flex justify-between ${theme.textSecondary}`}>
                     <span>Subtotal</span>
-                    <strong className="text-slate-100">{formatRupiah(receiptOrder.subtotal)}</strong>
+                    <strong className={theme.textPrimary}>{formatRupiah(receiptOrder.subtotal)}</strong>
                   </div>
-                  <div className="flex justify-between text-slate-400">
+                  <div className={`flex justify-between ${theme.textSecondary}`}>
                     <span>Ongkir</span>
-                    <strong className="text-slate-100">{formatRupiah(receiptOrder.ongkir)}</strong>
+                    <strong className={theme.textPrimary}>{formatRupiah(receiptOrder.ongkir)}</strong>
                   </div>
-                  <div className="flex justify-between border-t border-white/10 pt-2 text-sm font-extrabold text-white">
+                  <div className={`flex justify-between border-t pt-2 text-sm font-extrabold ${theme.isDark ? "border-white/10" : "border-black/10"} ${theme.textPrimary}`}>
                     <span>Total Bayar</span>
-                    <span className="text-[#00ffaa]">{formatRupiah(receiptOrder.totalBayar)}</span>
+                    <span className={theme.accentText}>{formatRupiah(receiptOrder.totalBayar)}</span>
                   </div>
                 </div>
 
-                <div className="mt-4 rounded-xl bg-[#00ffaa]/10 p-3 text-[11px] text-slate-300">
-                  <strong className="mb-0.5 block text-[#00ffaa]">Info Pembayaran:</strong>
+                <div className={`mt-4 rounded-xl p-3 text-[11px] ${theme.accentSoftBg} ${theme.textPrimary}`}>
+                  <strong className={`mb-0.5 block ${theme.accentText}`}>Info Pembayaran:</strong>
                   {config.bankInfo}
                 </div>
               </div>
             </div>
-            <div className="no-print flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#0b0f19]/65 px-5 py-3.5">
+            <div className={`no-print flex flex-wrap items-center justify-between gap-2 border-t px-5 py-3.5 ${theme.isDark ? "border-white/10" : "border-black/10"}`}>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={copyReceiptOrderId}
-                  className="glass-panel inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-200 hover:border-[#00ffaa]/40 hover:text-[#00ffaa]"
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold ${theme.softSurface} ${theme.textPrimary}`}
                 >
                   <ClipboardCopy className="h-3.5 w-3.5" />
                   Salin No Order
@@ -1847,7 +2202,7 @@ export default function PempekApp() {
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="glass-panel inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-200 hover:border-[#00ffaa]/40 hover:text-[#00ffaa]"
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold ${theme.softSurface} ${theme.textPrimary}`}
                 >
                   <Printer className="h-3.5 w-3.5" />
                   Cetak / Simpan
@@ -1856,7 +2211,7 @@ export default function PempekApp() {
               <button
                 type="button"
                 onClick={sendReceiptToWhatsApp}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#00ffaa] px-4 py-2 text-xs font-extrabold text-[#04140e] hover:bg-[#00e096]"
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold ${theme.accentBg} ${theme.accentBgHover} ${theme.accentTextOnFill}`}
               >
                 <Send className="h-3.5 w-3.5" />
                 Kirim ke WA Admin
@@ -1868,49 +2223,49 @@ export default function PempekApp() {
 
       {/* ADMIN MENU FORM MODAL */}
       {menuModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
           <form
             onSubmit={handleSaveMenuSubmit}
-            className="glass-panel-strong flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl"
+            className={`flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl shadow-2xl ${theme.modalBg}`}
           >
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-              <h2 className="text-base font-extrabold text-white">
+            <div className={`flex items-center justify-between border-b px-5 py-4 ${theme.isDark ? "border-white/10" : "border-black/10"}`}>
+              <h2 className={`text-base font-extrabold ${theme.textPrimary}`}>
                 {editingMenuId ? `Edit Menu (${editingMenuId})` : "Tambah Menu Baru"}
               </h2>
               <button
                 type="button"
                 onClick={() => setMenuModalOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-slate-400 hover:text-white"
+                className={`flex h-8 w-8 items-center justify-center rounded-full ${theme.softSurface} ${theme.textSecondary}`}
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="space-y-3 overflow-y-auto p-5">
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-400 uppercase">Nama Menu *</label>
+                <label className={`mb-1 block text-[11px] font-bold uppercase ${theme.textSecondary}`}>Nama Menu *</label>
                 <input
                   type="text"
                   required
                   value={mfNama}
                   onChange={(e) => setMfNama(e.target.value)}
-                  className="glass-panel w-full rounded-xl px-3.5 py-2 text-sm text-white focus:border-[#00ffaa]/50 focus:outline-none"
+                  className={`w-full rounded-xl px-3.5 py-2 text-sm focus:outline-none ${theme.inputBg}`}
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-400 uppercase">Kategori *</label>
+                  <label className={`mb-1 block text-[11px] font-bold uppercase ${theme.textSecondary}`}>Kategori *</label>
                   <select
                     value={mfKategori}
                     onChange={(e) => setMfKategori(e.target.value)}
-                    className="glass-panel w-full rounded-xl px-3 py-2 text-sm text-white"
+                    className={`w-full rounded-xl px-3 py-2 text-sm ${theme.inputBg}`}
                   >
                     {MENU_CATEGORIES.map((c) => (
-                      <option key={c} value={c} className="bg-[#151b26]">{c}</option>
+                      <option key={c} value={c} className={selectOptionBg}>{c}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-400 uppercase">Harga (Rp) *</label>
+                  <label className={`mb-1 block text-[11px] font-bold uppercase ${theme.textSecondary}`}>Harga (Rp) *</label>
                   <input
                     type="number"
                     min={1000}
@@ -1918,84 +2273,84 @@ export default function PempekApp() {
                     required
                     value={mfHarga}
                     onChange={(e) => setMfHarga(e.target.value)}
-                    className="glass-panel w-full rounded-xl px-3.5 py-2 text-sm text-white"
+                    className={`w-full rounded-xl px-3.5 py-2 text-sm ${theme.inputBg}`}
                   />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-400 uppercase">Satuan *</label>
+                  <label className={`mb-1 block text-[11px] font-bold uppercase ${theme.textSecondary}`}>Satuan *</label>
                   <input
                     type="text"
                     required
                     value={mfSatuan}
                     onChange={(e) => setMfSatuan(e.target.value)}
-                    className="glass-panel w-full rounded-xl px-3.5 py-2 text-sm text-white"
+                    className={`w-full rounded-xl px-3.5 py-2 text-sm ${theme.inputBg}`}
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-slate-400 uppercase">Status Stok</label>
+                  <label className={`mb-1 block text-[11px] font-bold uppercase ${theme.textSecondary}`}>Status Stok</label>
                   <select
                     value={mfStatusStok}
                     onChange={(e) => setMfStatusStok(e.target.value)}
-                    className="glass-panel w-full rounded-xl px-3 py-2 text-sm text-white"
+                    className={`w-full rounded-xl px-3 py-2 text-sm ${theme.inputBg}`}
                   >
-                    <option value="Tersedia" className="bg-[#151b26]">Tersedia</option>
-                    <option value="Habis" className="bg-[#151b26]">Habis</option>
+                    <option value="Tersedia" className={selectOptionBg}>Tersedia</option>
+                    <option value="Habis" className={selectOptionBg}>Habis</option>
                   </select>
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-400 uppercase">Badge Promo</label>
+                <label className={`mb-1 block text-[11px] font-bold uppercase ${theme.textSecondary}`}>Badge Promo</label>
                 <input
                   type="text"
                   value={mfBadge}
                   onChange={(e) => setMfBadge(e.target.value)}
                   placeholder="Best Seller / Ikan Tenggiri Asli"
-                  className="glass-panel w-full rounded-xl px-3.5 py-2 text-sm text-white"
+                  className={`w-full rounded-xl px-3.5 py-2 text-sm ${theme.inputBg}`}
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-400 uppercase">Opsi Penyajian (CSV)</label>
+                <label className={`mb-1 block text-[11px] font-bold uppercase ${theme.textSecondary}`}>Opsi Penyajian (CSV)</label>
                 <input
                   type="text"
                   value={mfVarian}
                   onChange={(e) => setMfVarian(e.target.value)}
-                  className="glass-panel w-full rounded-xl px-3.5 py-2 text-sm text-white"
+                  className={`w-full rounded-xl px-3.5 py-2 text-sm ${theme.inputBg}`}
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-400 uppercase">URL Foto</label>
+                <label className={`mb-1 block text-[11px] font-bold uppercase ${theme.textSecondary}`}>URL Foto</label>
                 <input
                   type="url"
                   value={mfFotoUrl}
                   onChange={(e) => setMfFotoUrl(e.target.value)}
                   placeholder="https://..."
-                  className="glass-panel w-full rounded-xl px-3.5 py-2 text-sm text-white"
+                  className={`w-full rounded-xl px-3.5 py-2 text-sm ${theme.inputBg}`}
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-slate-400 uppercase">Deskripsi</label>
+                <label className={`mb-1 block text-[11px] font-bold uppercase ${theme.textSecondary}`}>Deskripsi</label>
                 <textarea
                   rows={2}
                   value={mfDeskripsi}
                   onChange={(e) => setMfDeskripsi(e.target.value)}
-                  className="glass-panel w-full rounded-xl px-3.5 py-2 text-sm text-white"
+                  className={`w-full rounded-xl px-3.5 py-2 text-sm ${theme.inputBg}`}
                 />
               </div>
             </div>
-            <div className="flex justify-end gap-2.5 border-t border-white/10 bg-[#0b0f19]/65 px-5 py-3.5">
+            <div className={`flex justify-end gap-2.5 border-t px-5 py-3.5 ${theme.isDark ? "border-white/10" : "border-black/10"}`}>
               <button
                 type="button"
                 onClick={() => setMenuModalOpen(false)}
-                className="glass-panel rounded-xl px-4 py-2 text-xs font-bold text-slate-300"
+                className={`rounded-full px-4 py-2 text-xs font-bold ${theme.softSurface} ${theme.textSecondary}`}
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={savingMenu}
-                className="rounded-xl bg-[#00ffaa] px-5 py-2 text-xs font-extrabold text-[#04140e] hover:bg-[#00e096] disabled:opacity-50"
+                className={`rounded-full px-5 py-2 text-xs font-extrabold disabled:opacity-50 ${theme.accentBg} ${theme.accentBgHover} ${theme.accentTextOnFill}`}
               >
                 {savingMenu ? "Menyimpan..." : "Simpan Menu"}
               </button>
@@ -2009,8 +2364,10 @@ export default function PempekApp() {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`glass-panel-strong pointer-events-auto rounded-xl px-4 py-3 text-xs font-semibold shadow-2xl ${
-              t.isError ? "border-rose-500/50 text-rose-200" : "border-[#00ffaa]/40 text-slate-100"
+            className={`pointer-events-auto rounded-2xl border px-4 py-3 text-xs font-bold shadow-xl ${
+              t.isError
+                ? "border-rose-500/40 bg-rose-600 text-white"
+                : `${theme.modalBg} ${theme.textPrimary}`
             }`}
           >
             {t.text}

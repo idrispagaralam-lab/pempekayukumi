@@ -43,6 +43,7 @@ export async function readConfigMap(): Promise<Record<string, string>> {
     ONGKIR_EKSPEDISI: "35000",
     STORE_ADDRESS: "Dapur Pempek Ayuk Umi, Jl. Merdeka No. 88, Palembang",
     BANK_INFO: "BCA 1234567890 a.n. Pempek Ayuk Umi | QRIS tersedia via konfirmasi WA",
+    ACTIVE_THEME: "default",
   };
   for (const r of rows) {
     if (r.configKey) map[r.configKey] = r.configValue;

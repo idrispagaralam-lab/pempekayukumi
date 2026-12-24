@@ -67,6 +67,11 @@ export async function runSafeSeed() {
       configValue: "BCA 1234567890 a.n. Pempek Ayuk Umi | QRIS tersedia via konfirmasi WA",
       keterangan: "Info pembayaran di nota digital",
     },
+    {
+      configKey: "ACTIVE_THEME",
+      configValue: "default",
+      keterangan: "Tema musiman storefront aktif (default, idul-fitri, idul-adha, tahun-baru)",
+    },
   ];
 
   for (const cfg of defaultConfigs) {

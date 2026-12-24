@@ -19,13 +19,13 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: "#0b0f19",
+  themeColor: "#F6F7F4",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={`${plusJakarta.variable} dark h-full antialiased`}>
-      <body className="min-h-full bg-[#0b0f19] text-[#f1f5f9] font-sans selection:bg-[#00ffaa]/25 selection:text-[#00ffaa]">
+    <html lang="id" className={`${plusJakarta.variable} h-full antialiased`}>
+      <body className="min-h-full bg-[#F6F7F4] text-[#1A202C] font-sans">
         {children}
       </body>
     </html>
