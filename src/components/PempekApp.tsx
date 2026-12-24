@@ -6,6 +6,7 @@ import {
   ClipboardCopy,
   Clock,
   Home,
+  Image as ImageIcon,
   Lock,
   LogOut,
   MapPin,
@@ -23,6 +24,7 @@ import {
   Star,
   Store,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import {
@@ -109,6 +111,43 @@ interface ToastMsg {
   id: number;
   text: string;
   isError?: boolean;
+}
+
+interface GalleryPhoto {
+  id: number;
+  judul: string;
+  caption: string;
+  imageUrl: string;
+  urutan: number;
+}
+
+function compressImageFile(file: File, maxWidth = 900, quality = 0.8): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Gagal membaca file gambar."));
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onerror = () => reject(new Error("Format gambar tidak didukung."));
+      img.onload = () => {
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("Browser tidak mendukung kompresi gambar."));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL("image/jpeg", quality);
+        resolve(dataUrl);
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 const CUKO_LEVELS = ["Cuko Pedas Mantap", "Cuko Sedang", "Cuko Manis"];
@@ -356,7 +395,7 @@ export default function PempekApp() {
   const [adminPin, setAdminPin] = useState("");
   const [adminLoggedIn, setAdminLoggedIn] = useState(false);
   const [adminVerifying, setAdminVerifying] = useState(false);
-  const [adminSubtab, setAdminSubtab] = useState<"orders" | "menus" | "theme">("orders");
+  const [adminSubtab, setAdminSubtab] = useState<"orders" | "menus" | "gallery" | "theme">("orders");
   const [adminOrders, setAdminOrders] = useState<OrderRecord[]>([]);
   const [adminOrdersHasMore, setAdminOrdersHasMore] = useState(false);
   const [adminOrdersLoading, setAdminOrdersLoading] = useState(false);
@@ -392,6 +431,25 @@ export default function PempekApp() {
   const [mfFotoUrl, setMfFotoUrl] = useState("");
   const [mfDeskripsi, setMfDeskripsi] = useState("");
   const [savingMenu, setSavingMenu] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
+  // Gallery Storefront & CMS
+  const [gallery, setGallery] = useState<GalleryPhoto[]>([]);
+  const [lightboxPhoto, setLightboxPhoto] = useState<GalleryPhoto | null>(null);
+  const [galleryModalOpen, setGalleryModalOpen] = useState(false);
+  const [editingGalleryId, setEditingGalleryId] = useState<number | null>(null);
+  const [gfJudul, setGfJudul] = useState("");
+  const [gfCaption, setGfCaption] = useState("");
+  const [gfImageUrl, setGfImageUrl] = useState("");
+  const [savingGallery, setSavingGallery] = useState(false);
+
+  // Custom Confirm Delete Modal (Anti window.confirm)
+  const [confirmDelete, setConfirmDelete] = useState<{
+    type: "menu" | "gallery";
+    id: string | number;
+    label: string;
+  } | null>(null);
+  const [deletingItem, setDeletingItem] = useState(false);
 
   const pushToast = useCallback((text: string, isError = false) => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
@@ -411,7 +469,19 @@ export default function PempekApp() {
     return () => clearTimeout(t);
   }, [adminSearch]);
 
-  // Load Store Config (including activeTheme & custom colors)
+  // Load Store Config & Gallery Photos
+  const fetchGallery = useCallback(async () => {
+    try {
+      const r = await fetch("/api/gallery");
+      const res = await r.json();
+      if (res?.success && Array.isArray(res.photos)) {
+        setGallery(res.photos);
+      }
+    } catch {
+      // Abaikan jika gagal awal
+    }
+  }, []);
+
   useEffect(() => {
     fetch("/api/config")
       .then((r) => r.json())
@@ -424,7 +494,8 @@ export default function PempekApp() {
         }
       })
       .catch(() => {});
-  }, []);
+    fetchGallery();
+  }, [fetchGallery]);
 
   const fetchCatalog = useCallback(
     async (append: boolean, forceRefresh = false) => {
@@ -888,6 +959,113 @@ export default function PempekApp() {
     }
   }
 
+  async function handlePhotoUpload(
+    e: React.ChangeEvent<HTMLInputElement>,
+    onResult: (dataUrl: string) => void
+  ) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      pushToast("Pilih file gambar (JPG, PNG, atau WebP).", true);
+      return;
+    }
+    setUploadingPhoto(true);
+    try {
+      const compressed = await compressImageFile(file, 900, 0.8);
+      onResult(compressed);
+      pushToast("Foto berhasil diproses & siap disimpan!");
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : "Gagal memproses foto.", true);
+    } finally {
+      setUploadingPhoto(false);
+      e.target.value = "";
+    }
+  }
+
+  function openGalleryEditor(p?: GalleryPhoto) {
+    setEditingGalleryId(p ? p.id : null);
+    setGfJudul(p?.judul || "");
+    setGfCaption(p?.caption || "");
+    setGfImageUrl(p?.imageUrl || "");
+    setGalleryModalOpen(true);
+  }
+
+  async function handleSaveGallerySubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!gfJudul.trim() || !gfImageUrl.trim()) {
+      pushToast("Judul dan foto galeri wajib diisi.", true);
+      return;
+    }
+    setSavingGallery(true);
+    try {
+      const isEdit = editingGalleryId !== null;
+      const r = await fetch("/api/admin/gallery", {
+        method: isEdit ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+        body: JSON.stringify({
+          id: editingGalleryId,
+          judul: gfJudul.trim(),
+          caption: gfCaption.trim(),
+          imageUrl: gfImageUrl.trim(),
+          urutan: gallery.length + 1,
+        }),
+      });
+      const res = await r.json();
+      if (!res?.success) {
+        pushToast(res?.message || "Gagal menyimpan foto galeri.", true);
+        return;
+      }
+      setGalleryModalOpen(false);
+      await fetchGallery();
+      pushToast(res.message || "Foto galeri tersimpan!");
+    } catch {
+      pushToast("Koneksi gagal menyimpan foto galeri.", true);
+    } finally {
+      setSavingGallery(false);
+    }
+  }
+
+  async function handleConfirmDeleteExecute() {
+    if (!confirmDelete) return;
+    setDeletingItem(true);
+    try {
+      if (confirmDelete.type === "menu") {
+        const r = await fetch("/api/admin/menu", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+          body: JSON.stringify({ menuId: confirmDelete.id }),
+        });
+        const res = await r.json();
+        if (!res?.success) {
+          pushToast(res?.message || "Gagal menghapus produk.", true);
+          return;
+        }
+        menuCacheRef.current = {};
+        fetchAdminMenus();
+        fetchCatalog(false, true);
+        pushToast(res.message || "Produk dihapus.");
+      } else {
+        const r = await fetch("/api/admin/gallery", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+          body: JSON.stringify({ id: confirmDelete.id }),
+        });
+        const res = await r.json();
+        if (!res?.success) {
+          pushToast(res?.message || "Gagal menghapus foto galeri.", true);
+          return;
+        }
+        await fetchGallery();
+        pushToast(res.message || "Foto galeri dihapus.");
+      }
+      setConfirmDelete(null);
+    } catch {
+      pushToast("Koneksi gagal saat menghapus data.", true);
+    } finally {
+      setDeletingItem(false);
+    }
+  }
+
   function openMenuEditor(m?: MenuItem) {
     setEditingMenuId(m?.menuId || "");
     setMfNama(m?.nama || "");
@@ -1318,6 +1496,48 @@ export default function PempekApp() {
                 </>
               )}
             </section>
+
+            {/* GALERI PRODUK ASLI PEMPEK AYUK UMMI */}
+            {gallery.length > 0 && (
+              <section className="space-y-3.5 pt-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-lg font-extrabold tracking-tight text-[#1A202C]">
+                      Galeri {config.storeName}
+                    </h2>
+                    <p className="text-xs text-[#64748B]">
+                      Foto asli hasil produksi dapur kami — klik foto untuk memperbesar
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#475569] shadow-sm">
+                    <ImageIcon className="h-3.5 w-3.5" style={{ color: accentHex }} />
+                    {gallery.length} Foto
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                  {gallery.map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => setLightboxPhoto(g)}
+                      className="group relative aspect-square overflow-hidden rounded-2xl border border-black/[0.06] bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={g.imageUrl}
+                        alt={g.judul}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-2.5 pt-8">
+                        <div className="line-clamp-1 text-xs font-bold text-white">{g.judul}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         )}
 
@@ -1521,7 +1741,8 @@ export default function PempekApp() {
                   <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
                     {[
                       { id: "orders" as const, label: "Pesanan Masuk" },
-                      { id: "menus" as const, label: "Kelola Menu & Stok" },
+                      { id: "menus" as const, label: "CMS Produk" },
+                      { id: "gallery" as const, label: "CMS Galeri" },
                       { id: "theme" as const, label: "Tema & Pengaturan" },
                     ].map((tab) => (
                       <button
@@ -1546,7 +1767,17 @@ export default function PempekApp() {
                       style={{ backgroundColor: accentHex }}
                       className="rounded-full px-4 py-2 text-xs font-extrabold text-white shadow-sm"
                     >
-                      + Tambah Menu
+                      + Tambah Produk
+                    </button>
+                  )}
+                  {adminSubtab === "gallery" && (
+                    <button
+                      type="button"
+                      onClick={() => openGalleryEditor()}
+                      style={{ backgroundColor: accentHex }}
+                      className="rounded-full px-4 py-2 text-xs font-extrabold text-white shadow-sm"
+                    >
+                      + Tambah Foto Galeri
                     </button>
                   )}
                 </div>
@@ -1682,10 +1913,20 @@ export default function PempekApp() {
                             return (
                               <tr key={m.menuId} className="border-b border-black/[0.04] align-top">
                                 <td className="px-3.5 py-3">
-                                  <div className="font-bold text-[#1A202C]">{m.nama}</div>
-                                  <div className="text-[11px] text-[#94A3B8]">
-                                    {m.menuId}
-                                    {m.badgePromo ? ` • ${m.badgePromo}` : ""}
+                                  <div className="flex items-center gap-2.5">
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={m.fotoUrl || "/images/products/hampers-emas-1.jpg"}
+                                      alt={m.nama}
+                                      className="h-11 w-11 shrink-0 rounded-xl border border-black/[0.06] object-cover"
+                                    />
+                                    <div>
+                                      <div className="font-bold text-[#1A202C]">{m.nama}</div>
+                                      <div className="text-[11px] text-[#94A3B8]">
+                                        {m.menuId}
+                                        {m.badgePromo ? ` • ${m.badgePromo}` : ""}
+                                      </div>
+                                    </div>
                                   </div>
                                 </td>
                                 <td className="px-3.5 py-3 text-[#64748B]">{m.kategori}</td>
@@ -1719,11 +1960,21 @@ export default function PempekApp() {
                                       style={!avail ? { backgroundColor: accentHex, color: "#FFFFFF" } : undefined}
                                       className={`rounded-full px-3 py-1.5 text-xs font-bold ${
                                         avail
-                                          ? "border border-rose-200 bg-rose-50 text-rose-600"
+                                          ? "border border-amber-200 bg-amber-50 text-amber-700"
                                           : ""
                                       }`}
                                     >
                                       {avail ? "Set Habis" : "Aktifkan"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setConfirmDelete({ type: "menu", id: m.menuId, label: m.nama })
+                                      }
+                                      className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-100"
+                                      aria-label={`Hapus ${m.nama}`}
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
                                     </button>
                                   </div>
                                 </td>
@@ -1733,6 +1984,67 @@ export default function PempekApp() {
                         )}
                       </tbody>
                     </table>
+                  </div>
+                )}
+
+                {/* SUBTAB 2B: CMS GALERI FOTO */}
+                {adminSubtab === "gallery" && (
+                  <div className="rounded-3xl border border-black/[0.06] bg-white p-5 shadow-sm">
+                    <div className="mb-4">
+                      <h3 className="text-base font-extrabold text-[#1A202C]">
+                        CMS Galeri Foto ({gallery.length} Foto)
+                      </h3>
+                      <p className="text-xs text-[#64748B]">
+                        Upload foto baru langsung dari HP/Laptop, edit judul &amp; keterangan, atau hapus foto dari galeri halaman depan.
+                      </p>
+                    </div>
+                    {gallery.length === 0 ? (
+                      <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-sm text-[#64748B]">
+                        Belum ada foto galeri. Klik &quot;+ Tambah Foto Galeri&quot; untuk mulai menambahkan.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3">
+                        {gallery.map((g) => (
+                          <div
+                            key={g.id}
+                            className="flex flex-col overflow-hidden rounded-2xl border border-black/[0.06] bg-slate-50/70"
+                          >
+                            <div className="aspect-[4/3] overflow-hidden bg-slate-200">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={g.imageUrl}
+                                alt={g.judul}
+                                className="h-full w-full object-cover"
+                              />
+                            </div>
+                            <div className="flex flex-1 flex-col p-3">
+                              <div className="text-sm font-bold text-[#1A202C]">{g.judul}</div>
+                              <p className="mt-1 line-clamp-2 flex-1 text-xs text-[#64748B]">
+                                {g.caption || "Tanpa keterangan"}
+                              </p>
+                              <div className="mt-3 flex gap-2 border-t border-black/[0.05] pt-2.5">
+                                <button
+                                  type="button"
+                                  onClick={() => openGalleryEditor(g)}
+                                  className="flex-1 rounded-full bg-white py-1.5 text-xs font-bold text-[#1A202C] shadow-sm hover:bg-slate-100"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setConfirmDelete({ type: "gallery", id: g.id, label: g.judul })
+                                  }
+                                  className="rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-100"
+                                >
+                                  Hapus
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -2647,14 +2959,40 @@ export default function PempekApp() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-bold text-[#64748B] uppercase">URL Foto</label>
-                <input
-                  type="url"
-                  value={mfFotoUrl}
-                  onChange={(e) => setMfFotoUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="w-full rounded-xl border border-black/[0.08] bg-slate-50 px-3.5 py-2 text-sm text-[#1A202C]"
-                />
+                <label className="mb-1.5 block text-[11px] font-bold text-[#64748B] uppercase">
+                  Foto Produk (Upload dari HP/Laptop atau URL)
+                </label>
+                <div className="flex items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={mfFotoUrl || "/images/products/hampers-emas-1.jpg"}
+                    alt="Preview produk"
+                    className="h-16 w-16 shrink-0 rounded-2xl border border-black/[0.08] object-cover"
+                  />
+                  <div className="flex-1 space-y-2">
+                    <label
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold text-white shadow-sm"
+                      style={{ backgroundColor: accentHex }}
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      {uploadingPhoto ? "Memproses..." : "Upload Foto dari Perangkat"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={uploadingPhoto}
+                        onChange={(e) => handlePhotoUpload(e, (url) => setMfFotoUrl(url))}
+                        className="hidden"
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      value={mfFotoUrl.startsWith("data:") ? "(Foto ter-upload dari perangkat)" : mfFotoUrl}
+                      onChange={(e) => setMfFotoUrl(e.target.value)}
+                      placeholder="/images/products/... atau https://..."
+                      className="w-full rounded-xl border border-black/[0.08] bg-slate-50 px-3 py-1.5 text-xs text-[#1A202C]"
+                    />
+                  </div>
+                </div>
               </div>
               <div>
                 <label className="mb-1 block text-[11px] font-bold text-[#64748B] uppercase">Deskripsi</label>
@@ -2684,6 +3022,160 @@ export default function PempekApp() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* LIGHTBOX MODAL (GALERI STOREFRONT) */}
+      {lightboxPhoto && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          onClick={() => setLightboxPhoto(null)}
+        >
+          <div
+            className="relative max-h-[90vh] w-full max-w-2xl overflow-hidden rounded-3xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxPhoto(null)}
+              className="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
+              aria-label="Tutup"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <div className="max-h-[68vh] overflow-hidden bg-black">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={lightboxPhoto.imageUrl}
+                alt={lightboxPhoto.judul}
+                className="h-full max-h-[68vh] w-full object-contain"
+              />
+            </div>
+            <div className="p-4 sm:p-5">
+              <h3 className="text-base font-extrabold text-[#1A202C]">{lightboxPhoto.judul}</h3>
+              {lightboxPhoto.caption && (
+                <p className="mt-1 text-xs leading-relaxed text-[#64748B]">{lightboxPhoto.caption}</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ADMIN GALLERY FORM MODAL */}
+      {galleryModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
+          <form
+            onSubmit={handleSaveGallerySubmit}
+            className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-3xl bg-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-black/[0.07] px-5 py-4">
+              <h2 className="text-base font-extrabold text-[#1A202C]">
+                {editingGalleryId ? "Edit Foto Galeri" : "Tambah Foto Galeri"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setGalleryModalOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-3.5 overflow-y-auto p-5">
+              <div>
+                <label className="mb-1.5 block text-[11px] font-bold text-[#64748B] uppercase">
+                  Foto Galeri *
+                </label>
+                {gfImageUrl && (
+                  <div className="mb-2.5 aspect-[4/3] overflow-hidden rounded-2xl border border-black/[0.08] bg-slate-100">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={gfImageUrl} alt="Preview" className="h-full w-full object-cover" />
+                  </div>
+                )}
+                <label
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold text-white shadow-sm"
+                  style={{ backgroundColor: accentHex }}
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  {uploadingPhoto ? "Memproses..." : "Upload Foto dari HP/Laptop"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={uploadingPhoto}
+                    onChange={(e) => handlePhotoUpload(e, (url) => setGfImageUrl(url))}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-[#64748B] uppercase">Judul Foto *</label>
+                <input
+                  type="text"
+                  required
+                  value={gfJudul}
+                  onChange={(e) => setGfJudul(e.target.value)}
+                  placeholder="Contoh: Hampers Pempek Pita Emas"
+                  className="w-full rounded-xl border border-black/[0.08] bg-slate-50 px-3.5 py-2.5 text-sm text-[#1A202C]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-[#64748B] uppercase">Keterangan / Caption</label>
+                <textarea
+                  rows={2}
+                  value={gfCaption}
+                  onChange={(e) => setGfCaption(e.target.value)}
+                  placeholder="Deskripsi singkat tentang foto ini..."
+                  className="w-full rounded-xl border border-black/[0.08] bg-slate-50 px-3.5 py-2.5 text-sm text-[#1A202C]"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2.5 border-t border-black/[0.07] px-5 py-3.5">
+              <button
+                type="button"
+                onClick={() => setGalleryModalOpen(false)}
+                className="rounded-full bg-slate-100 px-4 py-2 text-xs font-bold text-[#475569]"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={savingGallery || uploadingPhoto}
+                style={{ backgroundColor: accentHex }}
+                className="rounded-full px-5 py-2 text-xs font-extrabold text-white disabled:opacity-50"
+              >
+                {savingGallery ? "Menyimpan..." : "Simpan Foto"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* CUSTOM CONFIRM DELETE MODAL (ANTI WINDOW.CONFIRM) */}
+      {confirmDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl">
+            <h3 className="text-base font-extrabold text-[#1A202C]">Konfirmasi Hapus</h3>
+            <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
+              Anda yakin ingin menghapus <strong>{confirmDelete.label}</strong>? Tindakan ini tidak bisa dibatalkan.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={deletingItem}
+                onClick={() => setConfirmDelete(null)}
+                className="rounded-full bg-slate-100 px-4 py-2 text-xs font-bold text-[#475569]"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={deletingItem}
+                onClick={handleConfirmDeleteExecute}
+                className="rounded-full bg-rose-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-rose-700 disabled:opacity-50"
+              >
+                {deletingItem ? "Menghapus..." : "Ya, Hapus"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

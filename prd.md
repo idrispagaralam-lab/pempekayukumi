@@ -148,11 +148,12 @@ Sesuai standar ZettBOT (tanpa karakter `_` pada nama tab sheet):
 # ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
 
 - **Status Arsitektur & Lingkungan Aktif:** Full-Stack Next.js 16 (App Router + Tailwind CSS) + Neon PostgreSQL Singapore (`pempek-ayuk-umi-db`, `aws-ap-southeast-1`) + Drizzle ORM + GitHub (`pempekayukumi`) + Vercel Production (`https://pempekayukumi.vercel.app`). File GAS lama diarsipkan di `gas-archive/`.
-- **Skema Tabel PostgreSQL Aktif (`src/db/schema.ts`):** `menu_pempek`, `orders`, `store_config`.
+- **Skema Tabel PostgreSQL Aktif (`src/db/schema.ts`):** `menu_pempek`, `orders`, `store_config`, `gallery_photos`.
 - **Logika Bisnis & Formula Hitung Aktif:**
   - `Total_Bayar = Subtotal + Ongkir` (tarif ongkir diambil dinamis dari `store_config`, harga menu divalidasi ulang di backend `/api/orders`).
   - `Order_ID`: `ORD-YYYYMMDD-XXXX` (reset harian zona waktu `Asia/Jakarta`, `MAX + 1`).
   - `Menu_ID`: `MNU-XXXX` (`MAX + 1`).
   - Auto-migrate saat build: `drizzle-kit push --force && next build`.
 - **Log Pembaruan Resmi:**
-  - `v2.2 (Aktif)`: Identitas brand & alamat dapur diperbarui menjadi **Pempek Ayuk Ummi — Jl. Perumahan Duta Asri Palem 9 blok c8 no 8 Tangerang Indonesia** (sinkron di UI, Nota Digital, Checkout, dan `store_config` Neon). Tema **Natal & Tahun Baru** diubah ke nuansa **Merah (`#B91C1C`) & Putih Salju** dengan **Animasi Salju Turun Halus** (`@keyframes snowfall`), tema **Lebaran Idul Fitri** dilengkapi **Animasi Bulan Sabit Mengambang & Bintang Berkelip Halus** (`@keyframes floatSlow`, `@keyframes twinkle`). Ditambahkan fitur **Kustomisasi Warna Tema Bebas** (Preset + Color Picker untuk Warna Utama/Aksen & Warna Latar + tombol Reset Bawaan) di Panel Admin tab *Tema & Pengaturan* yang tersimpan permanen ke Neon PostgreSQL (`THEME_ACCENT_COLOR`, `THEME_BG_COLOR`).
+  - `v2.3 (Aktif)`: Seluruh foto katalog diganti dengan **7 foto asli Pempek Ayuk Ummi** (`public/images/products/`), ditambahkan seksi **Galeri Pempek Ayuk Ummi + Lightbox** di Storefront berbasis tabel `gallery_photos`, serta upgrade Panel Admin menjadi **CMS Produk & CMS Galeri lengkap** (upload foto langsung dari HP/Laptop dengan kompresi otomatis Canvas, edit produk/galeri, dan hapus produk/galeri dengan modal konfirmasi kustom).
+  - `v2.2`: Identitas brand **Pempek Ayuk Ummi — Jl. Perumahan Duta Asri Palem 9 blok c8 no 8 Tangerang Indonesia**, tema **Natal & Tahun Baru Merah-Putih + Animasi Salju**, **Idul Fitri + Animasi Bulan & Bintang**, serta **Kustomisasi Warna Tema Bebas** di Admin.

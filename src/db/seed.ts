@@ -2,7 +2,7 @@ import * as dotenv from "dotenv";
 dotenv.config({ path: ".env.local" });
 
 import { db } from "./index";
-import { menuPempek, orders, storeConfig } from "./schema";
+import { galleryPhotos, menuPempek, orders, storeConfig } from "./schema";
 import { count } from "drizzle-orm";
 
 function formatJakartaDate(date: Date): { ymd: string; display: string } {
@@ -89,7 +89,7 @@ export async function runSafeSeed() {
         harga: 28000,
         satuan: "pcs",
         deskripsi: "Pempek ikan tenggiri super asli Palembang dengan isian telur ayam kampung utuh segar, kenyal dan gurih.",
-        fotoUrl: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=800&q=80",
+        fotoUrl: "/images/products/frozen-cuko-2.jpg",
         opsiVarian: "Goreng Matang,Frozen Vacuum",
         statusStok: "Tersedia",
         badgePromo: "Best Seller",
@@ -101,7 +101,7 @@ export async function runSafeSeed() {
         harga: 25000,
         satuan: "pcs",
         deskripsi: "Lenjer ukuran jumbo berbahan 100% ikan tenggiri pilihan, dipotong siap santap dengan cuko kental.",
-        fotoUrl: "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=800&q=80",
+        fotoUrl: "/images/products/frozen-cuko-1.jpg",
         opsiVarian: "Goreng Matang,Frozen Vacuum",
         statusStok: "Tersedia",
         badgePromo: "Ikan Tenggiri Asli",
@@ -113,7 +113,7 @@ export async function runSafeSeed() {
         harga: 32000,
         satuan: "pack",
         deskripsi: "Pempek bulat goreng khas Palembang dengan santan murni, bawang merah iris, dan daun bawang wangi.",
-        fotoUrl: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80",
+        fotoUrl: "/images/products/adaan-tekwan.jpg",
         opsiVarian: "Goreng Matang,Frozen Vacuum",
         statusStok: "Tersedia",
         badgePromo: "Best Seller",
@@ -125,7 +125,7 @@ export async function runSafeSeed() {
         harga: 30000,
         satuan: "pack",
         deskripsi: "Olahan kulit ikan tenggiri pilihan yang renyah di luar, gurih maksimal di dalam, favorit pecinta kriuk.",
-        fotoUrl: "https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=800&q=80",
+        fotoUrl: "/images/products/hampers-emas-2.jpg",
         opsiVarian: "Goreng Matang,Frozen Vacuum",
         statusStok: "Tersedia",
         badgePromo: "Ikan Tenggiri Asli",
@@ -137,7 +137,7 @@ export async function runSafeSeed() {
         harga: 28000,
         satuan: "pack",
         deskripsi: "Pempek lembut dengan isian tumisan pepaya muda bumbu ebi halus khas Palembang yang manis gurih.",
-        fotoUrl: "https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=800&q=80",
+        fotoUrl: "/images/products/tekwan-lengkap.jpg",
         opsiVarian: "Goreng Matang,Frozen Vacuum",
         statusStok: "Tersedia",
         badgePromo: "Ikan Tenggiri Asli",
@@ -148,8 +148,8 @@ export async function runSafeSeed() {
         kategori: "Paket Hampers/Keluarga",
         harga: 165000,
         satuan: "box",
-        deskripsi: "Box eksklusif berisi 2 Kapal Selam, 2 Lenjer Besar, 5 Adaan, 5 Kulit, plus Cuko Kental 350ml & kartu ucapan.",
-        fotoUrl: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=80",
+        deskripsi: "Tampah / Box eksklusif pita emas berisi Kapal Selam, Lenjer, Adaan, Kulit, timun segar, plus Cuko Kental.",
+        fotoUrl: "/images/products/hampers-emas-1.jpg",
         opsiVarian: "Frozen Vacuum,Goreng Matang",
         statusStok: "Tersedia",
         badgePromo: "Best Seller",
@@ -161,7 +161,7 @@ export async function runSafeSeed() {
         harga: 225000,
         satuan: "box",
         deskripsi: "Paket lengkap campuran pempek premium ikan belida/gabus & tenggiri, cocok untuk arisan dan kumpul keluarga.",
-        fotoUrl: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=80",
+        fotoUrl: "/images/products/hampers-emas-2.jpg",
         opsiVarian: "Goreng Matang,Frozen Vacuum",
         statusStok: "Tersedia",
         badgePromo: "Ikan Belida/Gabus",
@@ -173,7 +173,7 @@ export async function runSafeSeed() {
         harga: 155000,
         satuan: "pack",
         deskripsi: "Dikemas vakum kedap udara + thermal pack, tahan hingga 4 hari perjalanan ekspedisi kilat seluruh Indonesia.",
-        fotoUrl: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80",
+        fotoUrl: "/images/products/produksi-vakum.jpg",
         opsiVarian: "Frozen Vacuum",
         statusStok: "Tersedia",
         badgePromo: "Tahan Kirim Luar Kota",
@@ -185,7 +185,7 @@ export async function runSafeSeed() {
         harga: 78000,
         satuan: "pack",
         deskripsi: "Pentol tekwan ikan tenggiri lengkap dengan bumbu kuah udang, jamur kuping, sedap malam, soun, dan bawang goreng.",
-        fotoUrl: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=80",
+        fotoUrl: "/images/products/tekwan-lengkap.jpg",
         opsiVarian: "Frozen Vacuum",
         statusStok: "Tersedia",
         badgePromo: "Ikan Tenggiri Asli",
@@ -197,7 +197,7 @@ export async function runSafeSeed() {
         harga: 35000,
         satuan: "botol",
         deskripsi: "Cuko kental resep turun-temurun dari gula aren batok Lubuklinggau, asam jawa, bawang putih, dan cabai rawit.",
-        fotoUrl: "https://images.unsplash.com/photo-1472476443507-c7a5948772fc?auto=format&fit=crop&w=800&q=80",
+        fotoUrl: "/images/products/frozen-cuko-1.jpg",
         opsiVarian: "Siap Saji",
         statusStok: "Tersedia",
         badgePromo: "Gula Aren Asli",
@@ -287,7 +287,56 @@ export async function runSafeSeed() {
     ]);
   }
 
-  console.log("Safe seed selesai: StoreConfig, MenuPempek, dan Orders siap.");
+  // 4. Safe seed GalleryPhotos ONLY if empty
+  const [{ value: galleryCount }] = await db.select({ value: count() }).from(galleryPhotos);
+  if (galleryCount === 0) {
+    await db.insert(galleryPhotos).values([
+      {
+        judul: "Tampah Hampers Pita Emas",
+        caption: "Paket Hampers spesial Pempek Ayuk Ummi lengkap dengan potongan timun segar & botol cuko kental.",
+        imageUrl: "/images/products/hampers-emas-1.jpg",
+        urutan: 1,
+      },
+      {
+        judul: "Detail Isi Hampers Sultan",
+        caption: "Kombinasi Pempek Kulit Crispy, Lenjer, Kapal Selam, dan Adaan 100% Ikan Tenggiri Homemade.",
+        imageUrl: "/images/products/hampers-emas-2.jpg",
+        urutan: 2,
+      },
+      {
+        judul: "Kemasan Frozen Vacuum & Cuko",
+        caption: "Dikemas vakum higienis lengkap dengan Cuko Kental botolan, aman dikirim ke luar kota.",
+        imageUrl: "/images/products/frozen-cuko-1.jpg",
+        urutan: 3,
+      },
+      {
+        judul: "Paket Pempek & Botol Cuko Kental",
+        caption: "Cuko gula aren asli pekat dan gurih, berpadu sempurna dengan pempek tenggiri.",
+        imageUrl: "/images/products/frozen-cuko-2.jpg",
+        urutan: 4,
+      },
+      {
+        judul: "Tekwan Frozen & Bumbu Kuah Lengkap",
+        caption: "Lengkap dengan pentol tekwan tenggiri, jamur kuping, sedap malam, soun, sambal & bawang goreng.",
+        imageUrl: "/images/products/tekwan-lengkap.jpg",
+        urutan: 5,
+      },
+      {
+        judul: "Pempek Adaan Fresh & Paket Tekwan",
+        caption: "Pempek Adaan bulat keemasan baru diangkat dari dapur, gurih dan wangi bawang.",
+        imageUrl: "/images/products/adaan-tekwan.jpg",
+        urutan: 6,
+      },
+      {
+        judul: "Stok Produksi Harian Dapur Tangerang",
+        caption: "Diproduksi fresh setiap hari di Dapur Pempek Ayuk Ummi Tangerang siap kirim instan & ekspedisi.",
+        imageUrl: "/images/products/produksi-vakum.jpg",
+        urutan: 7,
+      },
+    ]);
+  }
+
+  console.log("Safe seed selesai: StoreConfig, MenuPempek, Orders, dan GalleryPhotos siap.");
 }
 
 if (require.main === module) {

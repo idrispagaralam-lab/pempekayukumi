@@ -117,3 +117,36 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ success: false, message: msg }, { status: 500 });
   }
 }
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const pin = req.headers.get("x-admin-pin");
+    if (!(await verifyAdminPinValue(pin))) {
+      return NextResponse.json({ success: false, message: "PIN Admin tidak valid." }, { status: 401 });
+    }
+
+    const body = await req.json();
+    const menuId = String(body.menuId || "").trim();
+    if (!menuId) {
+      return NextResponse.json({ success: false, message: "Menu ID wajib diisi." }, { status: 400 });
+    }
+
+    const deleted = await db
+      .delete(menuPempek)
+      .where(eq(menuPempek.menuId, menuId))
+      .returning();
+
+    if (deleted.length === 0) {
+      return NextResponse.json({ success: false, message: `Menu ${menuId} tidak ditemukan.` }, { status: 404 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: `Produk ${menuId} berhasil dihapus.`,
+      menuId,
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Gagal menghapus produk";
+    return NextResponse.json({ success: false, message: msg }, { status: 500 });
+  }
+}

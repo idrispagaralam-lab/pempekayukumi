@@ -41,6 +41,16 @@ export const storeConfig = pgTable("store_config", {
   keterangan: text("keterangan").notNull().default(""),
 });
 
+export const galleryPhotos = pgTable("gallery_photos", {
+  id: serial("id").primaryKey(),
+  judul: text("judul").notNull(),
+  caption: text("caption").notNull().default(""),
+  imageUrl: text("image_url").notNull(),
+  urutan: integer("urutan").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export type MenuPempekRow = typeof menuPempek.$inferSelect;
 export type OrderRow = typeof orders.$inferSelect;
 export type StoreConfigRow = typeof storeConfig.$inferSelect;
+export type GalleryPhotoRow = typeof galleryPhotos.$inferSelect;
