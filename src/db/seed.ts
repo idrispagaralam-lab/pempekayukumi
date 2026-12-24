@@ -29,7 +29,7 @@ export async function runSafeSeed() {
   const defaultConfigs = [
     {
       configKey: "STORE_NAME",
-      configValue: "Pempek Ayuk Umi Asli Palembang Premium",
+      configValue: "Pempek Ayuk Ummi",
       keterangan: "Nama brand di storefront & nota digital",
     },
     {
@@ -59,12 +59,12 @@ export async function runSafeSeed() {
     },
     {
       configKey: "STORE_ADDRESS",
-      configValue: "Dapur Pempek Ayuk Umi, Jl. Merdeka No. 88, Palembang",
+      configValue: "Jl. Perumahan Duta Asri Palem 9 blok c8 no 8 Tangerang Indonesia",
       keterangan: "Alamat dapur untuk pengambilan langsung",
     },
     {
       configKey: "BANK_INFO",
-      configValue: "BCA 1234567890 a.n. Pempek Ayuk Umi | QRIS tersedia via konfirmasi WA",
+      configValue: "BCA 1234567890 a.n. Pempek Ayuk Ummi | QRIS tersedia via konfirmasi WA",
       keterangan: "Info pembayaran di nota digital",
     },
     {

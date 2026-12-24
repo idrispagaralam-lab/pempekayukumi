@@ -35,15 +35,17 @@ export function getJakartaNow(): { ymd: string; dmy: string; display: string } {
 export async function readConfigMap(): Promise<Record<string, string>> {
   const rows = await db.select().from(storeConfig);
   const map: Record<string, string> = {
-    STORE_NAME: "Pempek Ayuk Umi Asli Palembang Premium",
+    STORE_NAME: "Pempek Ayuk Ummi",
     ADMIN_WA: "6281234567890",
     ADMIN_PIN: "123456",
     ONGKIR_AMBIL: "0",
     ONGKIR_INSTAN: "15000",
     ONGKIR_EKSPEDISI: "35000",
-    STORE_ADDRESS: "Dapur Pempek Ayuk Umi, Jl. Merdeka No. 88, Palembang",
-    BANK_INFO: "BCA 1234567890 a.n. Pempek Ayuk Umi | QRIS tersedia via konfirmasi WA",
+    STORE_ADDRESS: "Jl. Perumahan Duta Asri Palem 9 blok c8 no 8 Tangerang Indonesia",
+    BANK_INFO: "BCA 1234567890 a.n. Pempek Ayuk Ummi | QRIS tersedia via konfirmasi WA",
     ACTIVE_THEME: "default",
+    THEME_ACCENT_COLOR: "",
+    THEME_BG_COLOR: "",
   };
   for (const r of rows) {
     if (r.configKey) map[r.configKey] = r.configValue;

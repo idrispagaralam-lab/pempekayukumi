@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { storeConfig } from "@/db/schema";
 import { verifyAdminPinValue } from "@/lib/helpers";
-import { THEMES } from "@/lib/themes";
+import { isValidHexColor, THEMES } from "@/lib/themes";
 
 export async function PATCH(req: NextRequest) {
   try {
@@ -23,6 +23,38 @@ export async function PATCH(req: NextRequest) {
         key: "ACTIVE_THEME",
         value: themeKey,
         ket: "Tema musiman storefront aktif (default, idul-fitri, idul-adha, tahun-baru)",
+      });
+    }
+
+    if (typeof body.customAccentColor === "string") {
+      const val = body.customAccentColor.trim();
+      if (val !== "" && !isValidHexColor(val)) {
+        return NextResponse.json({ success: false, message: "Format warna aksen tidak valid (#RRGGBB)." }, { status: 400 });
+      }
+      updates.push({
+        key: "THEME_ACCENT_COLOR",
+        value: val,
+        ket: "Warna aksen kustom pilihan Admin (kosong = warna bawaan tema)",
+      });
+    }
+
+    if (typeof body.customBgColor === "string") {
+      const val = body.customBgColor.trim();
+      if (val !== "" && !isValidHexColor(val)) {
+        return NextResponse.json({ success: false, message: "Format warna latar tidak valid (#RRGGBB)." }, { status: 400 });
+      }
+      updates.push({
+        key: "THEME_BG_COLOR",
+        value: val,
+        ket: "Warna latar halaman kustom pilihan Admin (kosong = warna bawaan tema)",
+      });
+    }
+
+    if (typeof body.storeName === "string" && body.storeName.trim().length >= 2) {
+      updates.push({
+        key: "STORE_NAME",
+        value: body.storeName.trim(),
+        ket: "Nama brand di storefront & nota digital",
       });
     }
 
@@ -58,7 +90,7 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: "Pengaturan & tema toko berhasil diperbarui!",
+      message: "Pengaturan & warna tema toko berhasil diperbarui!",
       updatedKeys: updates.map((u) => u.key),
     });
   } catch (err) {

@@ -9,9 +9,9 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Pempek Ayuk Umi Asli Palembang Premium",
+  title: "Pempek Ayuk Ummi — Pempek Asli Palembang Premium Tangerang",
   description:
-    "Katalog & pemesanan online Pempek Ayuk Umi Asli Palembang Premium — Ikan Tenggiri Asli, Frozen Vacuum Luar Kota, Hampers Palembang, dan Cuko Kental Gula Aren.",
+    "Katalog & pemesanan online Pempek Ayuk Ummi — Jl. Perumahan Duta Asri Palem 9 blok c8 no 8 Tangerang Indonesia. Ikan Tenggiri Asli, Frozen Vacuum Luar Kota, Hampers & Cuko Kental.",
 };
 
 export const viewport: Viewport = {

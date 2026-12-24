@@ -12,6 +12,8 @@ export async function GET() {
         storeAddress: cfg.STORE_ADDRESS,
         bankInfo: cfg.BANK_INFO,
         activeTheme: cfg.ACTIVE_THEME || "default",
+        customAccentColor: cfg.THEME_ACCENT_COLOR || "",
+        customBgColor: cfg.THEME_BG_COLOR || "",
         ongkir: {
           ambil: Number(cfg.ONGKIR_AMBIL) || 0,
           instan: Number(cfg.ONGKIR_INSTAN) || 15000,
