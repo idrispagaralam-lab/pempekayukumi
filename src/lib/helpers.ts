@@ -36,7 +36,7 @@ export async function readConfigMap(): Promise<Record<string, string>> {
   const rows = await db.select().from(storeConfig);
   const map: Record<string, string> = {
     STORE_NAME: "Pempek Ayuk Ummi",
-    ADMIN_WA: "6281234567890",
+    ADMIN_WA: "6282167647586",
     ADMIN_PIN: "123456",
     ONGKIR_AMBIL: "0",
     ONGKIR_INSTAN: "15000",

@@ -34,7 +34,7 @@ export async function runSafeSeed() {
     },
     {
       configKey: "ADMIN_WA",
-      configValue: "6281234567890",
+      configValue: "6282167647586",
       keterangan: "Nomor WhatsApp Admin format internasional tanpa tanda +",
     },
     {

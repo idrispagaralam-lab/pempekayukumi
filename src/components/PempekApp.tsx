@@ -333,7 +333,7 @@ export default function PempekApp() {
 
   const [config, setConfig] = useState<StoreConfigState>({
     storeName: "Pempek Ayuk Ummi",
-    adminWa: "6281234567890",
+    adminWa: "6282167647586",
     storeAddress: "Jl. Perumahan Duta Asri Palem 9 blok c8 no 8 Tangerang Indonesia",
     bankInfo: "BCA 1234567890 a.n. Pempek Ayuk Ummi | QRIS tersedia via konfirmasi WA",
     activeTheme: "default",
@@ -678,7 +678,7 @@ export default function PempekApp() {
   function sendReceiptToWhatsApp() {
     if (!receiptOrder) return;
     const o = receiptOrder;
-    const waNum = (config.adminWa || "6281234567890").replace(/[^0-9]/g, "");
+    const waNum = (config.adminWa || "6282167647586").replace(/[^0-9]/g, "");
     const lines = [
       `Halo Admin *${config.storeName}*,`,
       "Saya ingin konfirmasi pesanan:",
