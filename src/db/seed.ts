@@ -64,7 +64,7 @@ export async function runSafeSeed() {
     },
     {
       configKey: "BANK_INFO",
-      configValue: "BCA 1234567890 a.n. Pempek Ayuk Ummi | QRIS tersedia via konfirmasi WA",
+      configValue: "Bank BCA 5510426781 a.n. Septia Julita | QRIS tersedia via konfirmasi WA",
       keterangan: "Info pembayaran di nota digital",
     },
     {

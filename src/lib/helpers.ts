@@ -42,7 +42,7 @@ export async function readConfigMap(): Promise<Record<string, string>> {
     ONGKIR_INSTAN: "15000",
     ONGKIR_EKSPEDISI: "35000",
     STORE_ADDRESS: "Jl. Perumahan Duta Asri Palem 9 blok c8 no 8 Tangerang Indonesia",
-    BANK_INFO: "BCA 1234567890 a.n. Pempek Ayuk Ummi | QRIS tersedia via konfirmasi WA",
+    BANK_INFO: "Bank BCA 5510426781 a.n. Septia Julita | QRIS tersedia via konfirmasi WA",
     ACTIVE_THEME: "default",
     THEME_ACCENT_COLOR: "",
     THEME_BG_COLOR: "",

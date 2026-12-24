@@ -335,7 +335,7 @@ export default function PempekApp() {
     storeName: "Pempek Ayuk Ummi",
     adminWa: "6282167647586",
     storeAddress: "Jl. Perumahan Duta Asri Palem 9 blok c8 no 8 Tangerang Indonesia",
-    bankInfo: "BCA 1234567890 a.n. Pempek Ayuk Ummi | QRIS tersedia via konfirmasi WA",
+    bankInfo: "Bank BCA 5510426781 a.n. Septia Julita | QRIS tersedia via konfirmasi WA",
     activeTheme: "default",
     customAccentColor: "",
     customBgColor: "",
