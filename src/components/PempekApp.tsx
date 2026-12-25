@@ -103,6 +103,7 @@ export interface StoreConfigState {
   activeTheme: ThemeKey;
   customAccentColor: string;
   customBgColor: string;
+  cukoOptions: string[];
   ongkir: {
     ambil: number;
     instan: number;
@@ -338,6 +339,7 @@ const DEFAULT_STORE_CONFIG: StoreConfigState = {
   activeTheme: "default",
   customAccentColor: "",
   customBgColor: "",
+  cukoOptions: [...CUKO_LEVELS],
   ongkir: { ambil: 0, instan: 15000, ekspedisi: 35000 },
 };
 
@@ -437,6 +439,15 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
   );
   const [savingStoreSettings, setSavingStoreSettings] = useState(false);
 
+  // CMS Pilihan Level Cuko
+  const [cfgCukoOptions, setCfgCukoOptions] = useState<string[]>(
+    (initialConfig || DEFAULT_STORE_CONFIG).cukoOptions?.length
+      ? (initialConfig || DEFAULT_STORE_CONFIG).cukoOptions
+      : [...CUKO_LEVELS]
+  );
+  const [newCukoInput, setNewCukoInput] = useState("");
+  const [savingCuko, setSavingCuko] = useState(false);
+
   // Menu Form Modal (Admin)
   const [menuModalOpen, setMenuModalOpen] = useState(false);
   const [editingMenuId, setEditingMenuId] = useState("");
@@ -510,6 +521,9 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
           setCfgStoreName(res.config.storeName || "Pempek Ayuk Ummi");
           setCfgAdminWa(res.config.adminWa || "");
           setCfgStoreAddress(res.config.storeAddress || "");
+          if (Array.isArray(res.config.cukoOptions) && res.config.cukoOptions.length > 0) {
+            setCfgCukoOptions(res.config.cukoOptions);
+          }
         }
       })
       .catch(() => {});
@@ -605,10 +619,15 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
     return config.ongkir.instan;
   }, [coMetodeKirim, config.ongkir]);
 
+  const activeCukoList = useMemo(
+    () => (config.cukoOptions && config.cukoOptions.length > 0 ? config.cukoOptions : CUKO_LEVELS),
+    [config.cukoOptions]
+  );
+
   function openVariantModal(m: MenuItem) {
     setSelectedMenu(m);
     setDraftVarian(m.opsiVarian[0] || "Goreng Matang");
-    setDraftCuko(CUKO_LEVELS[0]);
+    setDraftCuko(activeCukoList[0] || CUKO_LEVELS[0]);
     setDraftQty(1);
     setDraftNote("");
   }
@@ -1007,6 +1026,40 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
       pushToast("Koneksi gagal menyimpan warna tema.", true);
     } finally {
       setSavingColors(false);
+    }
+  }
+
+  async function handleSaveCukoOptions(overrideList?: string[]) {
+    const source = overrideList ?? cfgCukoOptions;
+    const cleaned = source
+      .map((s) => s.trim())
+      .filter((s, idx, arr) => s.length > 0 && arr.indexOf(s) === idx)
+      .slice(0, 6);
+
+    if (cleaned.length === 0) {
+      pushToast("Minimal harus ada 1 pilihan Cuko yang aktif.", true);
+      return;
+    }
+
+    setSavingCuko(true);
+    try {
+      const r = await fetch("/api/admin/config", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cukoOptions: cleaned }),
+      });
+      const res = await r.json();
+      if (!res?.success) {
+        pushToast(res?.message || "Gagal menyimpan pilihan Cuko.", true);
+        return;
+      }
+      setCfgCukoOptions(cleaned);
+      setConfig((c) => ({ ...c, cukoOptions: cleaned }));
+      pushToast(`Pilihan Cuko (${cleaned.length} jenis) berhasil disimpan!`);
+    } catch {
+      pushToast("Koneksi gagal menyimpan pilihan Cuko.", true);
+    } finally {
+      setSavingCuko(false);
     }
   }
 
@@ -2358,6 +2411,115 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
                       </div>
                     </div>
 
+                    {/* 2B. CMS PILIHAN LEVEL CUKO (BISA 2 JENIS, 3 JENIS, ATAU BEBAS) */}
+                    <div className="rounded-3xl border border-black/[0.06] bg-white p-5 shadow-sm">
+                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-base font-extrabold text-[#1A202C]">
+                            CMS Pilihan Level Cuko ({cfgCukoOptions.length} Jenis Aktif)
+                          </h3>
+                          <p className="text-xs text-[#64748B]">
+                            Atur jenis Cuko yang ditampilkan ke pelanggan di modal pemesanan (bisa 2 jenis, 3 jenis, atau bebas).
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            disabled={savingCuko}
+                            onClick={() => handleSaveCukoOptions(["Cuko Pedas", "Cuko Manis"])}
+                            className="rounded-full border border-black/[0.08] bg-slate-50 px-3 py-1.5 text-[11px] font-bold text-[#1A202C] hover:bg-slate-100"
+                          >
+                            Preset 2 Jenis
+                          </button>
+                          <button
+                            type="button"
+                            disabled={savingCuko}
+                            onClick={() =>
+                              handleSaveCukoOptions(["Cuko Pedas Mantap", "Cuko Sedang", "Cuko Manis"])
+                            }
+                            className="rounded-full border border-black/[0.08] bg-slate-50 px-3 py-1.5 text-[11px] font-bold text-[#1A202C] hover:bg-slate-100"
+                          >
+                            Preset 3 Jenis
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2.5">
+                        {cfgCukoOptions.map((label, idx) => (
+                          <div key={idx} className="flex items-center gap-2">
+                            <span
+                              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white"
+                              style={{ backgroundColor: accentHex }}
+                            >
+                              {idx + 1}
+                            </span>
+                            <input
+                              type="text"
+                              value={label}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setCfgCukoOptions((prev) =>
+                                  prev.map((item, i) => (i === idx ? val : item))
+                                );
+                              }}
+                              className="flex-1 rounded-xl border border-black/[0.08] bg-slate-50 px-3.5 py-2 text-sm text-[#1A202C] focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              disabled={cfgCukoOptions.length <= 1}
+                              onClick={() =>
+                                setCfgCukoOptions((prev) => prev.filter((_, i) => i !== idx))
+                              }
+                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 disabled:opacity-35"
+                              aria-label="Hapus pilihan cuko"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+
+                      {cfgCukoOptions.length < 6 && (
+                        <div className="mt-3 flex gap-2">
+                          <input
+                            type="text"
+                            value={newCukoInput}
+                            onChange={(e) => setNewCukoInput(e.target.value)}
+                            placeholder="Tambah jenis Cuko baru (misal: Cuko Ekstra Pedas)..."
+                            className="flex-1 rounded-xl border border-black/[0.08] bg-slate-50 px-3.5 py-2 text-sm text-[#1A202C] focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const trimmed = newCukoInput.trim();
+                              if (!trimmed) return;
+                              if (cfgCukoOptions.some((x) => x.toLowerCase() === trimmed.toLowerCase())) {
+                                pushToast("Pilihan Cuko tersebut sudah ada.", true);
+                                return;
+                              }
+                              setCfgCukoOptions((prev) => [...prev, trimmed]);
+                              setNewCukoInput("");
+                            }}
+                            className="rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold text-[#1A202C] hover:bg-slate-200"
+                          >
+                            + Tambah
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="mt-4 flex justify-end">
+                        <button
+                          type="button"
+                          disabled={savingCuko}
+                          onClick={() => handleSaveCukoOptions()}
+                          style={{ backgroundColor: accentHex }}
+                          className="rounded-full px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition disabled:opacity-50"
+                        >
+                          {savingCuko ? "Menyimpan..." : "Simpan Pilihan Cuko"}
+                        </button>
+                      </div>
+                    </div>
+
                     {/* 3. PENGATURAN IDENTITAS & ALAMAT DAPUR */}
                     <form
                       onSubmit={handleSaveStoreSettings}
@@ -2717,8 +2879,16 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
                 <div className="mb-2 text-[11px] font-bold tracking-wider text-[#64748B] uppercase">
                   Level Pedas Cuko
                 </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  {CUKO_LEVELS.map((c) => {
+                <div
+                  className={`grid gap-2 ${
+                    activeCukoList.length === 1
+                      ? "grid-cols-1"
+                      : activeCukoList.length === 2
+                      ? "grid-cols-2"
+                      : "grid-cols-1 sm:grid-cols-3"
+                  }`}
+                >
+                  {activeCukoList.map((c) => {
                     const sel = draftCuko === c;
                     return (
                       <button

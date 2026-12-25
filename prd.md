@@ -155,7 +155,8 @@ Sesuai standar ZettBOT (tanpa karakter `_` pada nama tab sheet):
   - `Menu_ID`: `MNU-XXXX` (`MAX + 1`).
   - Auto-migrate saat build: `drizzle-kit push --force && next build`.
 - **Log Pembaruan Resmi:**
-  - `v2.5 (Aktif)`: Upgrade keamanan Panel Admin dari PIN menjadi **Email + Password** di tabel `admin_users` (hash `crypto.scrypt` + salt 16-byte + `timingSafeEqual`) dengan **Signed `HttpOnly` Session Cookie** (`pempek_admin_session`, HMAC-SHA256, 7 hari). Seluruh API Admin (`/api/admin/orders`, `menu`, `gallery`, `config`, `account`) kini terproteksi sesi cookie server-side, dilengkapi form **Keamanan Akun Admin (Ganti Email & Password)** di tab *Tema & Pengaturan*.
+  - `v2.6 (Aktif)`: Ditambahkan **CMS Pilihan Level Cuko Dinamis** (`store_config` key `CUKO_OPTIONS`) di Panel Admin tab *Tema & Pengaturan* (Preset cepat 2 Jenis / 3 Jenis, edit nama, tambah jenis baru, hapus, dan grid tombol adaptif 1/2/3 kolom di Modal Pemesanan Customer + SSR).
+  - `v2.5`: Upgrade keamanan Panel Admin ke **Email + Password** di tabel `admin_users` (hash `crypto.scrypt` + salt 16-byte) dengan **Signed `HttpOnly` Session Cookie** (`pempek_admin_session`, HMAC-SHA256, 7 hari) + form ganti Email & Password di Admin.
   - `v2.4`: Perbaikan **Zero-Flash SSR Theme** (`force-dynamic` + `initialConfig` SSR), No WA Admin `082167647586` (`6282167647586`), Rekening `Bank BCA 5510426781 a.n. Septia Julita`.
   - `v2.3`: Seluruh foto katalog diganti dengan **7 foto asli Pempek Ayuk Ummi** (`public/images/products/`), seksi **Galeri Pempek Ayuk Ummi + Lightbox** berbasis `gallery_photos`, dan **CMS Produk & CMS Galeri lengkap** (upload foto langsung dari HP/Laptop).
   - `v2.2`: Identitas brand **Pempek Ayuk Ummi — Jl. Perumahan Duta Asri Palem 9 blok c8 no 8 Tangerang Indonesia**, tema **Natal & Tahun Baru Merah-Putih + Animasi Salju**, **Idul Fitri + Animasi Bulan & Bintang**, serta **Kustomisasi Warna Tema Bebas** di Admin.

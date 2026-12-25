@@ -32,6 +32,32 @@ export function getJakartaNow(): { ymd: string; dmy: string; display: string } {
   };
 }
 
+export const DEFAULT_CUKO_OPTIONS = [
+  "Cuko Pedas Mantap",
+  "Cuko Sedang",
+  "Cuko Manis",
+];
+
+export function parseCukoOptions(raw: string | undefined | null): string[] {
+  if (!raw) return [...DEFAULT_CUKO_OPTIONS];
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      const cleaned = parsed
+        .map((s) => String(s || "").trim())
+        .filter((s, idx, arr) => s.length > 0 && arr.indexOf(s) === idx);
+      if (cleaned.length > 0) return cleaned.slice(0, 6);
+    }
+  } catch {
+    const split = String(raw)
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s, idx, arr) => s.length > 0 && arr.indexOf(s) === idx);
+    if (split.length > 0) return split.slice(0, 6);
+  }
+  return [...DEFAULT_CUKO_OPTIONS];
+}
+
 export async function readConfigMap(): Promise<Record<string, string>> {
   const rows = await db.select().from(storeConfig);
   const map: Record<string, string> = {
@@ -46,6 +72,7 @@ export async function readConfigMap(): Promise<Record<string, string>> {
     ACTIVE_THEME: "default",
     THEME_ACCENT_COLOR: "",
     THEME_BG_COLOR: "",
+    CUKO_OPTIONS: JSON.stringify(DEFAULT_CUKO_OPTIONS),
   };
   for (const r of rows) {
     if (r.configKey) map[r.configKey] = r.configValue;

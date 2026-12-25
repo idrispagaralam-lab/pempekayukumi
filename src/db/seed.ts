@@ -73,6 +73,11 @@ export async function runSafeSeed() {
       configValue: "default",
       keterangan: "Tema musiman storefront aktif (default, idul-fitri, idul-adha, tahun-baru)",
     },
+    {
+      configKey: "CUKO_OPTIONS",
+      configValue: JSON.stringify(["Cuko Pedas Mantap", "Cuko Sedang", "Cuko Manis"]),
+      keterangan: "Daftar pilihan level pedas Cuko yang tampil ke pelanggan",
+    },
   ];
 
   for (const cfg of defaultConfigs) {

@@ -1,5 +1,5 @@
 import PempekApp, { type StoreConfigState } from "@/components/PempekApp";
-import { readConfigMap } from "@/lib/helpers";
+import { parseCukoOptions, readConfigMap } from "@/lib/helpers";
 import { resolveTheme, type ThemeKey } from "@/lib/themes";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +18,7 @@ export default async function HomePage() {
       activeTheme: validTheme,
       customAccentColor: cfg.THEME_ACCENT_COLOR || "",
       customBgColor: cfg.THEME_BG_COLOR || "",
+      cukoOptions: parseCukoOptions(cfg.CUKO_OPTIONS),
       ongkir: {
         ambil: Number(cfg.ONGKIR_AMBIL) || 0,
         instan: Number(cfg.ONGKIR_INSTAN) || 15000,

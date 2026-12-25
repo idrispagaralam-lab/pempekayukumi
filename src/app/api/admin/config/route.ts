@@ -73,6 +73,24 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
+    if (Array.isArray(body.cukoOptions)) {
+      const cleaned = body.cukoOptions
+        .map((s: unknown) => String(s || "").trim())
+        .filter((s: string, idx: number, arr: string[]) => s.length > 0 && arr.indexOf(s) === idx)
+        .slice(0, 6);
+      if (cleaned.length === 0) {
+        return NextResponse.json(
+          { success: false, message: "Minimal harus ada 1 pilihan Cuko yang aktif." },
+          { status: 400 }
+        );
+      }
+      updates.push({
+        key: "CUKO_OPTIONS",
+        value: JSON.stringify(cleaned),
+        ket: "Daftar pilihan level pedas Cuko yang tampil ke pelanggan",
+      });
+    }
+
     if (updates.length === 0) {
       return NextResponse.json({ success: false, message: "Tidak ada perubahan konfigurasi." }, { status: 400 });
     }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readConfigMap } from "@/lib/helpers";
+import { parseCukoOptions, readConfigMap } from "@/lib/helpers";
 
 export async function GET() {
   try {
@@ -14,6 +14,7 @@ export async function GET() {
         activeTheme: cfg.ACTIVE_THEME || "default",
         customAccentColor: cfg.THEME_ACCENT_COLOR || "",
         customBgColor: cfg.THEME_BG_COLOR || "",
+        cukoOptions: parseCukoOptions(cfg.CUKO_OPTIONS),
         ongkir: {
           ambil: Number(cfg.ONGKIR_AMBIL) || 0,
           instan: Number(cfg.ONGKIR_INSTAN) || 15000,
