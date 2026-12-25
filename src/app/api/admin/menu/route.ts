@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { menuPempek } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { generateNextMenuId, serializeMenuRow, verifyAdminPinValue } from "@/lib/helpers";
+import { generateNextMenuId, serializeMenuRow } from "@/lib/helpers";
+import { getAdminSession } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
-    const pin = req.headers.get("x-admin-pin");
-    if (!(await verifyAdminPinValue(pin))) {
-      return NextResponse.json({ success: false, message: "PIN Admin tidak valid." }, { status: 401 });
+    if (!(await getAdminSession())) {
+      return NextResponse.json({ success: false, message: "Sesi Admin tidak valid. Silakan login." }, { status: 401 });
     }
 
     const body = await req.json();
@@ -83,9 +83,8 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const pin = req.headers.get("x-admin-pin");
-    if (!(await verifyAdminPinValue(pin))) {
-      return NextResponse.json({ success: false, message: "PIN Admin tidak valid." }, { status: 401 });
+    if (!(await getAdminSession())) {
+      return NextResponse.json({ success: false, message: "Sesi Admin tidak valid. Silakan login." }, { status: 401 });
     }
 
     const body = await req.json();
@@ -120,9 +119,8 @@ export async function PATCH(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const pin = req.headers.get("x-admin-pin");
-    if (!(await verifyAdminPinValue(pin))) {
-      return NextResponse.json({ success: false, message: "PIN Admin tidak valid." }, { status: 401 });
+    if (!(await getAdminSession())) {
+      return NextResponse.json({ success: false, message: "Sesi Admin tidak valid. Silakan login." }, { status: 401 });
     }
 
     const body = await req.json();

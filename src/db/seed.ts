@@ -2,8 +2,9 @@ import * as dotenv from "dotenv";
 dotenv.config({ path: ".env.local" });
 
 import { db } from "./index";
-import { galleryPhotos, menuPempek, orders, storeConfig } from "./schema";
+import { adminUsers, galleryPhotos, menuPempek, orders, storeConfig } from "./schema";
 import { count } from "drizzle-orm";
+import { hashPassword } from "../lib/auth";
 
 function formatJakartaDate(date: Date): { ymd: string; display: string } {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -336,7 +337,17 @@ export async function runSafeSeed() {
     ]);
   }
 
-  console.log("Safe seed selesai: StoreConfig, MenuPempek, Orders, dan GalleryPhotos siap.");
+  // 5. Safe seed AdminUsers ONLY if empty
+  const [{ value: adminCount }] = await db.select({ value: count() }).from(adminUsers);
+  if (adminCount === 0) {
+    await db.insert(adminUsers).values({
+      email: "admin@pempekayukummi.com",
+      nama: "Admin Pempek Ayuk Ummi",
+      passwordHash: hashPassword("AyukUmmi2026!"),
+    });
+  }
+
+  console.log("Safe seed selesai: StoreConfig, MenuPempek, Orders, GalleryPhotos, dan AdminUsers siap.");
 }
 
 if (require.main === module) {

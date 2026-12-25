@@ -50,7 +50,16 @@ export const galleryPhotos = pgTable("gallery_photos", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const adminUsers = pgTable("admin_users", {
+  id: serial("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  nama: text("nama").notNull().default("Admin Pempek Ayuk Ummi"),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export type MenuPempekRow = typeof menuPempek.$inferSelect;
 export type OrderRow = typeof orders.$inferSelect;
 export type StoreConfigRow = typeof storeConfig.$inferSelect;
 export type GalleryPhotoRow = typeof galleryPhotos.$inferSelect;
+export type AdminUserRow = typeof adminUsers.$inferSelect;

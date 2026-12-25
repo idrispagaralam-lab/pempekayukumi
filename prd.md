@@ -148,13 +148,14 @@ Sesuai standar ZettBOT (tanpa karakter `_` pada nama tab sheet):
 # ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
 
 - **Status Arsitektur & Lingkungan Aktif:** Full-Stack Next.js 16 (App Router + Tailwind CSS) + Neon PostgreSQL Singapore (`pempek-ayuk-umi-db`, `aws-ap-southeast-1`) + Drizzle ORM + GitHub (`pempekayukumi`) + Vercel Production (`https://pempekayukumi.vercel.app`). File GAS lama diarsipkan di `gas-archive/`.
-- **Skema Tabel PostgreSQL Aktif (`src/db/schema.ts`):** `menu_pempek`, `orders`, `store_config`, `gallery_photos`.
+- **Skema Tabel PostgreSQL Aktif (`src/db/schema.ts`):** `menu_pempek`, `orders`, `store_config`, `gallery_photos`, `admin_users`.
 - **Logika Bisnis & Formula Hitung Aktif:**
   - `Total_Bayar = Subtotal + Ongkir` (tarif ongkir diambil dinamis dari `store_config`, harga menu divalidasi ulang di backend `/api/orders`).
   - `Order_ID`: `ORD-YYYYMMDD-XXXX` (reset harian zona waktu `Asia/Jakarta`, `MAX + 1`).
   - `Menu_ID`: `MNU-XXXX` (`MAX + 1`).
   - Auto-migrate saat build: `drizzle-kit push --force && next build`.
 - **Log Pembaruan Resmi:**
-  - `v2.4 (Aktif)`: Perbaikan **Zero-Flash SSR Theme** pada halaman `/` (`export const dynamic = "force-dynamic"` + inject `initialConfig` langsung dari Neon PostgreSQL di Server Component `src/app/page.tsx`), sehingga saat halaman direfresh langsung tampil mulus sesuai tema & warna kustom pilihan Admin tanpa kedipan tema default. No WA Admin diperbarui ke `082167647586` (`6282167647586`) dan Rekening ke `Bank BCA 5510426781 a.n. Septia Julita`.
+  - `v2.5 (Aktif)`: Upgrade keamanan Panel Admin dari PIN menjadi **Email + Password** di tabel `admin_users` (hash `crypto.scrypt` + salt 16-byte + `timingSafeEqual`) dengan **Signed `HttpOnly` Session Cookie** (`pempek_admin_session`, HMAC-SHA256, 7 hari). Seluruh API Admin (`/api/admin/orders`, `menu`, `gallery`, `config`, `account`) kini terproteksi sesi cookie server-side, dilengkapi form **Keamanan Akun Admin (Ganti Email & Password)** di tab *Tema & Pengaturan*.
+  - `v2.4`: Perbaikan **Zero-Flash SSR Theme** (`force-dynamic` + `initialConfig` SSR), No WA Admin `082167647586` (`6282167647586`), Rekening `Bank BCA 5510426781 a.n. Septia Julita`.
   - `v2.3`: Seluruh foto katalog diganti dengan **7 foto asli Pempek Ayuk Ummi** (`public/images/products/`), seksi **Galeri Pempek Ayuk Ummi + Lightbox** berbasis `gallery_photos`, dan **CMS Produk & CMS Galeri lengkap** (upload foto langsung dari HP/Laptop).
   - `v2.2`: Identitas brand **Pempek Ayuk Ummi — Jl. Perumahan Duta Asri Palem 9 blok c8 no 8 Tangerang Indonesia**, tema **Natal & Tahun Baru Merah-Putih + Animasi Salju**, **Idul Fitri + Animasi Bulan & Bintang**, serta **Kustomisasi Warna Tema Bebas** di Admin.

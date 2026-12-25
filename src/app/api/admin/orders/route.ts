@@ -6,14 +6,13 @@ import {
   ALLOWED_STATUSES,
   getJakartaNow,
   serializeOrderRow,
-  verifyAdminPinValue,
 } from "@/lib/helpers";
+import { getAdminSession } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
   try {
-    const pin = req.headers.get("x-admin-pin");
-    if (!(await verifyAdminPinValue(pin))) {
-      return NextResponse.json({ success: false, message: "PIN Admin tidak valid." }, { status: 401 });
+    if (!(await getAdminSession())) {
+      return NextResponse.json({ success: false, message: "Sesi Admin tidak valid. Silakan login." }, { status: 401 });
     }
 
     const { searchParams } = new URL(req.url);
@@ -73,9 +72,8 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const pin = req.headers.get("x-admin-pin");
-    if (!(await verifyAdminPinValue(pin))) {
-      return NextResponse.json({ success: false, message: "PIN Admin tidak valid." }, { status: 401 });
+    if (!(await getAdminSession())) {
+      return NextResponse.json({ success: false, message: "Sesi Admin tidak valid. Silakan login." }, { status: 401 });
     }
 
     const body = await req.json();

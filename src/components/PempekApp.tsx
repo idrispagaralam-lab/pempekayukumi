@@ -5,6 +5,8 @@ import {
   Check,
   ClipboardCopy,
   Clock,
+  Eye,
+  EyeOff,
   Home,
   Image as ImageIcon,
   Lock,
@@ -19,6 +21,7 @@ import {
   RotateCcw,
   Search,
   Send,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Star,
@@ -392,11 +395,19 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
   const [trackLoading, setTrackLoading] = useState(false);
   const [trackResults, setTrackResults] = useState<OrderRecord[] | null>(null);
 
-  // Admin
-  const [adminPinInput, setAdminPinInput] = useState("");
-  const [adminPin, setAdminPin] = useState("");
+  // Admin (Email + Password + HttpOnly Session Cookie)
+  const [adminEmailInput, setAdminEmailInput] = useState("");
+  const [adminPasswordInput, setAdminPasswordInput] = useState("");
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [adminUser, setAdminUser] = useState<{ id: number; email: string; nama: string } | null>(null);
   const [adminLoggedIn, setAdminLoggedIn] = useState(false);
   const [adminVerifying, setAdminVerifying] = useState(false);
+
+  // Admin Account Security Form (Change Email / Password)
+  const [accEmail, setAccEmail] = useState("");
+  const [accCurrentPassword, setAccCurrentPassword] = useState("");
+  const [accNewPassword, setAccNewPassword] = useState("");
+  const [savingAccount, setSavingAccount] = useState(false);
   const [adminSubtab, setAdminSubtab] = useState<"orders" | "menus" | "gallery" | "theme">("orders");
   const [adminOrders, setAdminOrders] = useState<OrderRecord[]>([]);
   const [adminOrdersHasMore, setAdminOrdersHasMore] = useState(false);
@@ -503,6 +514,17 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
       })
       .catch(() => {});
     fetchGallery();
+    // Auto-restore sesi Admin dari HttpOnly cookie
+    fetch("/api/admin/me")
+      .then((r) => r.json())
+      .then((res) => {
+        if (res?.authenticated && res.admin) {
+          setAdminUser(res.admin);
+          setAccEmail(res.admin.email || "");
+          setAdminLoggedIn(true);
+        }
+      })
+      .catch(() => {});
   }, [fetchGallery]);
 
   const fetchCatalog = useCallback(
@@ -730,33 +752,88 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
 
   async function handleAdminLogin(e: React.FormEvent) {
     e.preventDefault();
-    if (!adminPinInput.trim()) return;
+    if (!adminEmailInput.trim() || !adminPasswordInput) return;
     setAdminVerifying(true);
     try {
-      const r = await fetch("/api/admin/verify", {
+      const r = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pin: adminPinInput.trim() }),
+        body: JSON.stringify({
+          email: adminEmailInput.trim(),
+          password: adminPasswordInput,
+        }),
       });
       const res = await r.json();
       if (!res?.success) {
-        pushToast(res?.message || "PIN tidak valid.", true);
+        pushToast(res?.message || "Email atau password salah.", true);
         return;
       }
-      setAdminPin(adminPinInput.trim());
-      setAdminPinInput("");
+      setAdminUser(res.admin);
+      setAccEmail(res.admin?.email || adminEmailInput.trim());
+      setAdminPasswordInput("");
       setAdminLoggedIn(true);
-      pushToast("Selamat datang di Panel Admin!");
+      pushToast("Login berhasil! Selamat datang di Panel Admin.");
     } catch {
-      pushToast("Gagal memverifikasi PIN.", true);
+      pushToast("Gagal memproses login.", true);
     } finally {
       setAdminVerifying(false);
     }
   }
 
+  async function handleAdminLogout() {
+    try {
+      await fetch("/api/admin/logout", { method: "POST" });
+    } catch {
+      // tetap reset state lokal
+    }
+    setAdminLoggedIn(false);
+    setAdminUser(null);
+    pushToast("Anda telah keluar dari Panel Admin.");
+  }
+
+  async function handleSaveAccountSecurity(e: React.FormEvent) {
+    e.preventDefault();
+    if (!accCurrentPassword) {
+      pushToast("Masukkan password saat ini untuk verifikasi.", true);
+      return;
+    }
+    if (accNewPassword && accNewPassword.length < 8) {
+      pushToast("Password baru minimal 8 karakter.", true);
+      return;
+    }
+    setSavingAccount(true);
+    try {
+      const r = await fetch("/api/admin/account", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: accEmail.trim(),
+          currentPassword: accCurrentPassword,
+          newPassword: accNewPassword,
+        }),
+      });
+      const res = await r.json();
+      if (!res?.success) {
+        pushToast(res?.message || "Gagal memperbarui akun admin.", true);
+        return;
+      }
+      if (res.admin) {
+        setAdminUser(res.admin);
+        setAccEmail(res.admin.email);
+      }
+      setAccCurrentPassword("");
+      setAccNewPassword("");
+      pushToast(res.message || "Email & password admin berhasil diperbarui!");
+    } catch {
+      pushToast("Koneksi gagal saat memperbarui akun.", true);
+    } finally {
+      setSavingAccount(false);
+    }
+  }
+
   const fetchAdminOrders = useCallback(
     async (append: boolean) => {
-      if (!adminLoggedIn || !adminPin) return;
+      if (!adminLoggedIn) return;
       setAdminOrdersLoading(true);
       try {
         const offset = append ? adminOrders.length : 0;
@@ -766,9 +843,7 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
           limit: "10",
           offset: String(offset),
         });
-        const r = await fetch(`/api/admin/orders?${qs.toString()}`, {
-          headers: { "x-admin-pin": adminPin },
-        });
+        const r = await fetch(`/api/admin/orders?${qs.toString()}`);
         const res = await r.json();
         if (!res?.success) {
           pushToast(res?.message || "Gagal memuat pesanan admin.", true);
@@ -783,7 +858,7 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
         setAdminOrdersLoading(false);
       }
     },
-    [adminLoggedIn, adminPin, adminOrders, debouncedAdminSearch, adminStatusFilter, pushToast]
+    [adminLoggedIn, adminOrders, debouncedAdminSearch, adminStatusFilter, pushToast]
   );
 
   const fetchAdminMenus = useCallback(async () => {
@@ -820,7 +895,7 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
     try {
       const r = await fetch("/api/admin/orders", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderId, statusOrder: newStatus }),
       });
       const res = await r.json();
@@ -844,7 +919,7 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
     try {
       const r = await fetch("/api/admin/menu", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ menuId, statusStok: nextStatus }),
       });
       const res = await r.json();
@@ -879,7 +954,7 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
     try {
       const r = await fetch("/api/admin/config", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           activeTheme: nextTheme,
           customAccentColor: "",
@@ -914,7 +989,7 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
     try {
       const r = await fetch("/api/admin/config", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customAccentColor: nextAccent,
           customBgColor: nextBg,
@@ -941,7 +1016,7 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
     try {
       const r = await fetch("/api/admin/config", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           storeName: cfgStoreName.trim(),
           adminWa: cfgAdminWa.trim(),
@@ -1009,7 +1084,7 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
       const isEdit = editingGalleryId !== null;
       const r = await fetch("/api/admin/gallery", {
         method: isEdit ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: editingGalleryId,
           judul: gfJudul.trim(),
@@ -1040,7 +1115,7 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
       if (confirmDelete.type === "menu") {
         const r = await fetch("/api/admin/menu", {
           method: "DELETE",
-          headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ menuId: confirmDelete.id }),
         });
         const res = await r.json();
@@ -1055,7 +1130,7 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
       } else {
         const r = await fetch("/api/admin/gallery", {
           method: "DELETE",
-          headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id: confirmDelete.id }),
         });
         const res = await r.json();
@@ -1094,7 +1169,7 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
     try {
       const r = await fetch("/api/admin/menu", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-admin-pin": adminPin },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           menuId: editingMenuId,
           nama: mfNama.trim(),
@@ -1648,32 +1723,57 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
                     className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl"
                     style={{ backgroundColor: `${accentHex}1A`, color: accentHex }}
                   >
-                    <Lock className="h-5 w-5" />
+                    <ShieldCheck className="h-6 w-6" />
                   </div>
                   <h2 className="text-lg font-extrabold text-[#1A202C]">Panel Admin &amp; Dapur</h2>
                   <p className="mt-1 text-xs text-[#64748B]">
-                    Login dengan PIN Admin untuk kelola pesanan, stok menu, dan ubah tema / warna.
+                    Masuk menggunakan Email dan Password Admin yang terdaftar.
                   </p>
                 </div>
-                <form onSubmit={handleAdminLogin} className="space-y-3">
+                <form onSubmit={handleAdminLogin} className="space-y-3.5">
                   <div>
                     <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-[#64748B] uppercase">
-                      PIN Akses
+                      Email Admin
                     </label>
                     <input
-                      type="password"
-                      value={adminPinInput}
-                      onChange={(e) => setAdminPinInput(e.target.value)}
-                      placeholder="Masukkan PIN (default: 123456)"
+                      type="email"
+                      value={adminEmailInput}
+                      onChange={(e) => setAdminEmailInput(e.target.value)}
+                      placeholder="Masukkan email admin"
+                      autoComplete="username"
                       required
                       className="w-full rounded-xl border border-black/[0.08] bg-slate-50 px-4 py-2.5 text-sm text-[#1A202C] focus:outline-none"
                     />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-[#64748B] uppercase">
+                      Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showLoginPassword ? "text" : "password"}
+                        value={adminPasswordInput}
+                        onChange={(e) => setAdminPasswordInput(e.target.value)}
+                        placeholder="Masukkan password admin"
+                        autoComplete="current-password"
+                        required
+                        className="w-full rounded-xl border border-black/[0.08] bg-slate-50 py-2.5 pr-11 pl-4 text-sm text-[#1A202C] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowLoginPassword((v) => !v)}
+                        className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        aria-label="Tampilkan atau sembunyikan password"
+                      >
+                        {showLoginPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
                   </div>
                   <button
                     type="submit"
                     disabled={adminVerifying}
                     style={{ backgroundColor: accentHex }}
-                    className="w-full rounded-xl py-2.5 text-sm font-extrabold text-white transition disabled:opacity-50"
+                    className="w-full rounded-xl py-2.5 text-sm font-extrabold text-white shadow-sm transition disabled:opacity-50"
                   >
                     {adminVerifying ? "Memverifikasi..." : "Masuk Panel Admin"}
                   </button>
@@ -1685,7 +1785,7 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
                   <div>
                     <h2 className="text-xl font-extrabold text-[#1A202C]">Dashboard Dapur &amp; Admin</h2>
                     <p className="text-xs text-[#64748B]">
-                      Tema aktif: <strong>{theme.name}</strong>
+                      Login sebagai <strong>{adminUser?.email || "Admin"}</strong> &bull; Tema aktif: <strong>{theme.name}</strong>
                     </p>
                   </div>
                   <div className="flex gap-2">
@@ -1703,11 +1803,7 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setAdminLoggedIn(false);
-                        setAdminPin("");
-                        pushToast("Keluar dari Panel Admin.");
-                      }}
+                      onClick={handleAdminLogout}
                       className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-100"
                     >
                       <LogOut className="h-3.5 w-3.5" />
@@ -2316,6 +2412,79 @@ export default function PempekApp({ initialConfig }: { initialConfig?: StoreConf
                           className="rounded-full px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition disabled:opacity-50"
                         >
                           {savingStoreSettings ? "Menyimpan..." : "Simpan Pengaturan Toko"}
+                        </button>
+                      </div>
+                    </form>
+
+                    {/* 4. KEAMANAN AKUN ADMIN (GANTI EMAIL & PASSWORD) */}
+                    <form
+                      onSubmit={handleSaveAccountSecurity}
+                      className="rounded-3xl border border-black/[0.06] bg-white p-5 shadow-sm"
+                    >
+                      <div className="mb-3 flex items-center gap-2.5">
+                        <div
+                          className="flex h-9 w-9 items-center justify-center rounded-xl"
+                          style={{ backgroundColor: `${accentHex}1A`, color: accentHex }}
+                        >
+                          <ShieldCheck className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <h3 className="text-base font-extrabold text-[#1A202C]">
+                            Keamanan Akun Admin (Ganti Email &amp; Password)
+                          </h3>
+                          <p className="text-xs text-[#64748B]">
+                            Password dienkripsi aman dengan scrypt + sesi HttpOnly cookie.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                        <div>
+                          <label className="mb-1 block text-[11px] font-bold text-[#64748B] uppercase">
+                            Email Admin *
+                          </label>
+                          <input
+                            type="email"
+                            required
+                            value={accEmail}
+                            onChange={(e) => setAccEmail(e.target.value)}
+                            className="w-full rounded-xl border border-black/[0.08] bg-slate-50 px-3.5 py-2.5 text-sm text-[#1A202C] focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-bold text-[#64748B] uppercase">
+                            Password Saat Ini *
+                          </label>
+                          <input
+                            type="password"
+                            required
+                            value={accCurrentPassword}
+                            onChange={(e) => setAccCurrentPassword(e.target.value)}
+                            placeholder="Wajib diisi untuk verifikasi"
+                            className="w-full rounded-xl border border-black/[0.08] bg-slate-50 px-3.5 py-2.5 text-sm text-[#1A202C] focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-bold text-[#64748B] uppercase">
+                            Password Baru (Opsional, min 8)
+                          </label>
+                          <input
+                            type="password"
+                            minLength={8}
+                            value={accNewPassword}
+                            onChange={(e) => setAccNewPassword(e.target.value)}
+                            placeholder="Kosongkan jika tidak diubah"
+                            className="w-full rounded-xl border border-black/[0.08] bg-slate-50 px-3.5 py-2.5 text-sm text-[#1A202C] focus:outline-none"
+                          />
+                        </div>
+                      </div>
+                      <div className="mt-4 flex justify-end">
+                        <button
+                          type="submit"
+                          disabled={savingAccount}
+                          style={{ backgroundColor: accentHex }}
+                          className="rounded-full px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition disabled:opacity-50"
+                        >
+                          {savingAccount ? "Menyimpan..." : "Simpan Email & Password"}
                         </button>
                       </div>
                     </form>
