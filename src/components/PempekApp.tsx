@@ -92,7 +92,7 @@ interface OrderRecord {
   statusOrder: string;
 }
 
-interface StoreConfigState {
+export interface StoreConfigState {
   storeName: string;
   adminWa: string;
   storeAddress: string;
@@ -327,20 +327,22 @@ function HeroThemeDecoration({ animation }: { animation: ThemeAnimation }) {
   );
 }
 
-export default function PempekApp() {
+const DEFAULT_STORE_CONFIG: StoreConfigState = {
+  storeName: "Pempek Ayuk Ummi",
+  adminWa: "6282167647586",
+  storeAddress: "Jl. Perumahan Duta Asri Palem 9 blok c8 no 8 Tangerang Indonesia",
+  bankInfo: "Bank BCA 5510426781 a.n. Septia Julita | QRIS tersedia via konfirmasi WA",
+  activeTheme: "default",
+  customAccentColor: "",
+  customBgColor: "",
+  ongkir: { ambil: 0, instan: 15000, ekspedisi: 35000 },
+};
+
+export default function PempekApp({ initialConfig }: { initialConfig?: StoreConfigState }) {
   const [view, setView] = useState<"store" | "track" | "admin">("store");
   const [toasts, setToasts] = useState<ToastMsg[]>([]);
 
-  const [config, setConfig] = useState<StoreConfigState>({
-    storeName: "Pempek Ayuk Ummi",
-    adminWa: "6282167647586",
-    storeAddress: "Jl. Perumahan Duta Asri Palem 9 blok c8 no 8 Tangerang Indonesia",
-    bankInfo: "Bank BCA 5510426781 a.n. Septia Julita | QRIS tersedia via konfirmasi WA",
-    activeTheme: "default",
-    customAccentColor: "",
-    customBgColor: "",
-    ongkir: { ambil: 0, instan: 15000, ekspedisi: 35000 },
-  });
+  const [config, setConfig] = useState<StoreConfigState>(initialConfig || DEFAULT_STORE_CONFIG);
 
   const theme = useMemo(() => resolveTheme(config.activeTheme), [config.activeTheme]);
   const accentHex = useMemo(
@@ -413,9 +415,15 @@ export default function PempekApp() {
   // Admin Theme, Color & Store Settings
   const [savingThemeKey, setSavingThemeKey] = useState<string>("");
   const [savingColors, setSavingColors] = useState(false);
-  const [cfgStoreName, setCfgStoreName] = useState("Pempek Ayuk Ummi");
-  const [cfgAdminWa, setCfgAdminWa] = useState("");
-  const [cfgStoreAddress, setCfgStoreAddress] = useState("");
+  const [cfgStoreName, setCfgStoreName] = useState(
+    (initialConfig || DEFAULT_STORE_CONFIG).storeName
+  );
+  const [cfgAdminWa, setCfgAdminWa] = useState(
+    (initialConfig || DEFAULT_STORE_CONFIG).adminWa
+  );
+  const [cfgStoreAddress, setCfgStoreAddress] = useState(
+    (initialConfig || DEFAULT_STORE_CONFIG).storeAddress
+  );
   const [savingStoreSettings, setSavingStoreSettings] = useState(false);
 
   // Menu Form Modal (Admin)
